@@ -5,7 +5,7 @@ import {ScrapperWebsiteConstants} from "../constants/index.js";
 
 /**
  *
- * @returns {Promise<{rows: Rows[], browser: Browser, tomorrowRows: Rows[] | null}>}
+ * @returns {Promise<{rows: Rows[], tomorrowRows: Rows[] | null}>}
  */
 export async function getRows(){
     const browser = process.env.PUPPETEER_EXECUTABLE_PATH
@@ -24,31 +24,46 @@ export async function getRows(){
             headless: true
         });
 
-    const page = await browser.newPage();
-    await page.goto(ScrapperWebsiteConstants.WEBSITE_URL, { waitUntil: "domcontentloaded", timeout:60_000 });
+    let scrapeFailed = false;
 
-    await page.waitForSelector(ScrapperWebsiteConstants.SELECTOR_FOR_WAIT, {
-        timeout: 60_000,
-        visible: true
-    });
+    try {
+        const page = await browser.newPage();
+        await page.goto(ScrapperWebsiteConstants.WEBSITE_URL, { waitUntil: "domcontentloaded", timeout:60_000 });
 
-    const rows = await initRows(page);
+        await page.waitForSelector(ScrapperWebsiteConstants.SELECTOR_FOR_WAIT, {
+            timeout: 60_000,
+            visible: true
+        });
 
-    const buttons = await page.$$(ScrapperWebsiteConstants.BUTTON_FOR_TOMORROW_SCHEDULE)
+        const rows = await initRows(page);
 
-    let tomorrowRows = null;
+        const buttons = await page.$$(ScrapperWebsiteConstants.BUTTON_FOR_TOMORROW_SCHEDULE)
 
-    if (buttons.length >= 2) {
-        const tomorrowButton = buttons[1];
-        await tomorrowButton.click();
-        await page.waitForSelector(ScrapperWebsiteConstants.SELECTOR_FOR_WAIT);
+        let tomorrowRows = null;
 
-        tomorrowRows = await initRows(page);
+        if (buttons.length >= 2) {
+            const tomorrowButton = buttons[1];
+            await tomorrowButton.click();
+            await page.waitForSelector(ScrapperWebsiteConstants.SELECTOR_FOR_WAIT);
+
+            tomorrowRows = await initRows(page);
+        }
+
+        return { rows, tomorrowRows }
+    } catch (error) {
+        scrapeFailed = true;
+        throw error;
+    } finally {
+        try {
+            await browser.close();
+        } catch (error) {
+            if (!scrapeFailed) {
+                throw error;
+            }
+
+            console.error("Не удалось закрыть браузер после ошибки сбора графика", error);
+        }
     }
-
-    await page.close();
-
-    return { rows, browser, tomorrowRows }
 }
 
 /**

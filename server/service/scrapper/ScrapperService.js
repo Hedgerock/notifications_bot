@@ -26,11 +26,10 @@ class ScrapperService extends RedisParent {
         await this._deleteRedisKey(this._queue_service_involved_queues_key);
         await this._deleteRedisKey(this._queue_service_tomorrow_involved_queues_key);
 
-        const { browser, rows, tomorrowRows } = await getRows();
+        const { rows, tomorrowRows } = await getRows();
         this.#currentRows = rows;
         this.#tomorrowRows = tomorrowRows;
         this.#activeIndex = this.#findActiveIndex();
-        await browser.close();
         await this._setRedisValue(this._scrapper_service_rows_key, this.#currentRows, this.#ttlSeconds)
 
         if (this.#tomorrowRows) {

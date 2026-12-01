@@ -8,6 +8,7 @@
     "db:test:up": "docker-compose --env-file .test.env -f docker-compose.test.yaml up -d",
     "db:test:down": "docker-compose --env-file .test.env -f docker-compose.test.yaml down -v",
     "test": "cross-env NODE_ENV=test pnpm run db:test:up && (node --experimental-vm-modules node_modules/jest/bin/jest.js && pnpm run db:test:down || pnpm run db:test:down)",
+    "test:unit": "cross-env NODE_ENV=test node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand tests/src/unit",
     "start": "node app.js"
   },
   "keywords": [],

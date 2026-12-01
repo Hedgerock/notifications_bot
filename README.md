@@ -154,7 +154,14 @@ pnpm install
 pnpm test
 ```
 
-The test command starts isolated PostgreSQL and Redis containers defined in `docker-compose.test.yaml`, runs Jest, and removes the test containers afterwards.
+The `pnpm test` command starts isolated PostgreSQL and Redis containers defined in `docker-compose.test.yaml`, runs Jest, and removes the test containers afterwards.
+
+Unit tests can run independently of Docker:
+```bash
+pnpm run test:unit
+```
+
+Internal development documentation, scraper contracts, and the stabilization roadmap are available in [docs/README.md](docs/README.md) (Russian).
 
 ## Engineering Focus
 This project demonstrates practical work with:
