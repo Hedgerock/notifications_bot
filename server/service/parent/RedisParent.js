@@ -93,6 +93,11 @@ export class RedisParent {
      */
     _scrapper_service_tomorrow_rows_key = "tomorrow_rows:latest";
     /**
+     * @type {string}
+     * @protected
+     */
+    _scrapper_service_last_successful_snapshot_key = "schedule:last_successful:v1";
+    /**
      *
      * @type {string}
      * @protected

@@ -1,6 +1,7 @@
 import {getRows, isRowOfCurrentTime} from "../../utils/index.js";
 import {RedisParent} from "../parent/RedisParent.js";
 import {IntervalTimeConstants} from "../../constants/index.js";
+import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
 
 /**
  * @implements Startable
@@ -22,25 +23,69 @@ class ScrapperService extends RedisParent {
     }
 
     async #revalidateRows() {
-        await this._deleteRedisKey(this._scrapper_service_rows_key);
-        await this._deleteRedisKey(this._queue_service_involved_queues_key);
-        await this._deleteRedisKey(this._queue_service_tomorrow_involved_queues_key);
-
+        const scheduleDate = this.#getScheduleDate(new Date());
         const { rows, tomorrowRows } = await getRows();
+        const fetchedAt = new Date();
+
+        if (this.#getScheduleDate(fetchedAt) !== scheduleDate) {
+            throw new Error("Во время сбора графика изменился календарный день; требуется повторный сбор");
+        }
+
+        if (!Array.isArray(rows) || (tomorrowRows !== null && !Array.isArray(tomorrowRows))) {
+            throw new TypeError("Результат сбора должен содержать rows: Rows[] и tomorrowRows: Rows[] | null");
+        }
+
+        const activeIndex = this.#findActiveIndex(rows);
+        /** @type {ScheduleSnapshot} */
+        const snapshot = {
+            schemaVersion: 1,
+            scheduleDate,
+            fetchedAt: fetchedAt.toISOString(),
+            rows,
+            tomorrowRows
+        };
+
+        const transaction = AppCoreConstants.REDIS.multi()
+            .set(this._scrapper_service_last_successful_snapshot_key, JSON.stringify(snapshot))
+            .set(this._scrapper_service_rows_key, JSON.stringify(rows), {EX: this.#ttlSeconds});
+
+        if (tomorrowRows !== null) {
+            transaction.set(this._scrapper_service_tomorrow_rows_key, JSON.stringify(tomorrowRows), {EX: this.#ttlSeconds});
+        } else {
+            transaction.del(this._scrapper_service_tomorrow_rows_key);
+        }
+
+        await transaction
+            .del(this._queue_service_involved_queues_key)
+            .del(this._queue_service_tomorrow_involved_queues_key)
+            .exec();
+
         this.#currentRows = rows;
         this.#tomorrowRows = tomorrowRows;
-        this.#activeIndex = this.#findActiveIndex();
-        await this._setRedisValue(this._scrapper_service_rows_key, this.#currentRows, this.#ttlSeconds)
-
-        if (this.#tomorrowRows) {
-            await this._setRedisValue(this._scrapper_service_tomorrow_rows_key, this.#tomorrowRows, this.#ttlSeconds);
-        }
+        this.#activeIndex = activeIndex;
     }
 
-    #findActiveIndex() {
-        return this.#currentRows.findIndex(row => {
+    #getScheduleDate(date) {
+        const parts = new Intl.DateTimeFormat("en", {
+            timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit"
+        }).formatToParts(date);
+        const value = type => parts.find(part => part.type === type).value;
+        return `${value("year")}-${value("month")}-${value("day")}`;
+    }
+
+    #findActiveIndex(rows = this.#currentRows) {
+        return rows.findIndex(row => {
             return isRowOfCurrentTime(row.time);
         })
+    }
+
+    /**
+     * Снимок для восстановления; не является источником актуального графика.
+     * @returns {Promise<ScheduleSnapshot | null>}
+     */
+    async getLastSuccessfulSnapshot() {
+        const snapshot = await this._getRedisValue(this._scrapper_service_last_successful_snapshot_key);
+        return snapshot === null ? null : JSON.parse(snapshot);
     }
 
     /**

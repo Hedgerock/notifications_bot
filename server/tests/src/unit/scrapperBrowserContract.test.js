@@ -1,13 +1,10 @@
 import {expect, jest, test} from "@jest/globals";
+import {createRedisMock} from "../../helpers/createRedisMock.js";
 
 const rows = [{time: "10:00-10:30", isCurrent: true, values: []}];
 const tomorrowRows = [{time: "11:00-11:30", isCurrent: false, values: []}];
 const getRows = jest.fn().mockResolvedValue({rows, tomorrowRows});
-const redis = {
-    del: jest.fn().mockResolvedValue(1),
-    set: jest.fn().mockResolvedValue("OK"),
-    get: jest.fn().mockResolvedValue(JSON.stringify(rows))
-};
+const redis = createRedisMock();
 
 jest.unstable_mockModule("../../../utils/index.js", () => ({
     getRows,

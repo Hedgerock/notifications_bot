@@ -175,6 +175,15 @@
  * @property {boolean} isCurrent
  */
 
+/**
+ * @typedef {Object} ScheduleSnapshot
+ * @property {1} schemaVersion
+ * @property {string} scheduleDate Дата сбора в Europe/Kyiv, YYYY-MM-DD.
+ * @property {string} fetchedAt Время завершения сбора в ISO 8601 UTC.
+ * @property {Rows[]} rows
+ * @property {Rows[] | null} tomorrowRows
+ */
+
 //Keyboard
 /**
  * @typedef {Object} UserSelection
