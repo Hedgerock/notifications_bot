@@ -12,14 +12,13 @@ class ScrapperService extends RedisParent {
     #activeIndex;
     #isInitiated = false;
     #tomorrowRows;
+    /** @type {Promise<Rows[]> | null} */
+    #rowsRequest = null;
 
     async init() {
         if (this.#isInitiated) return;
 
-        await this.#revalidateRows();
-
-        this.#activeIndex = this.#findActiveIndex();
-        this.#isInitiated = true;
+        await this.getCurrentRows();
     }
 
     async #revalidateRows() {
@@ -92,16 +91,28 @@ class ScrapperService extends RedisParent {
      *
      * @returns {Promise<Rows[]>}
      */
-    async getCurrentRows() {
-        const rows = await this._getRedisValue(this._scrapper_service_rows_key);
+    getCurrentRows() {
+        if (!this.#rowsRequest) {
+            this.#rowsRequest = this.#loadCurrentRows().finally(() => {
+                this.#rowsRequest = null;
+            });
+        }
 
-        if (rows) {
-            this.#currentRows = JSON.parse(rows);
-            return JSON.parse(rows);
+        return this.#rowsRequest;
+    }
+
+    async #loadCurrentRows() {
+        if (this.#isInitiated) {
+            const rows = await this._getRedisValue(this._scrapper_service_rows_key);
+
+            if (rows) {
+                this.#currentRows = JSON.parse(rows);
+                return this.#currentRows;
+            }
         }
 
         await this.#revalidateRows();
-
+        this.#isInitiated = true;
         return this.#currentRows;
     }
 
