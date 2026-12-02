@@ -184,6 +184,13 @@
  * @property {Rows[] | null} tomorrowRows
  */
 
+/**
+ * @typedef {Object} ActiveSchedule
+ * @property {1} schemaVersion
+ * @property {string} revision Идентификатор успешной публикации.
+ * @property {ScheduleSnapshot} snapshot
+ */
+
 //Keyboard
 /**
  * @typedef {Object} UserSelection

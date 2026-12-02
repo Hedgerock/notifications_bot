@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, expect, jest, test} from "@jest/globals";
 import {createRedisMock} from "../../helpers/createRedisMock.js";
+import {createActiveSchedule} from "../../helpers/createActiveSchedule.js";
 
 const getRows = jest.fn();
 const keys = {
@@ -7,7 +8,8 @@ const keys = {
     tomorrow: "tomorrow_rows:latest",
     involved: "involved_queues",
     tomorrowInvolved: "involved_tommorow_queues",
-    snapshot: "schedule:last_successful:v1"
+    snapshot: "schedule:last_successful:v1",
+    active: "schedule:active:v1"
 };
 const rows = [{time: "10:00-10:30", isCurrent: true, values: []}];
 const tomorrowRows = [{time: "11:00-11:30", isCurrent: false, values: []}];
@@ -54,6 +56,7 @@ async function seedPreviousData() {
     await redis.set(keys.involved, JSON.stringify({previous: "today"}), {EX: 180});
     await redis.set(keys.tomorrowInvolved, JSON.stringify({previous: "tomorrow"}), {EX: 180});
     await redis.set(keys.snapshot, JSON.stringify(snapshot));
+    await redis.set(keys.active, JSON.stringify(createActiveSchedule(rows, tomorrowRows, snapshot)), {EX: 300});
     return snapshot;
 }
 
@@ -69,6 +72,7 @@ test("a failed scrape preserves existing rows, derived caches, and the previous 
     await expect(read(keys.involved)).resolves.toEqual({previous: "today"});
     await expect(read(keys.tomorrowInvolved)).resolves.toEqual({previous: "tomorrow"});
     await expect(read(keys.snapshot)).resolves.toEqual(snapshot);
+    await expect(read(keys.active)).resolves.toMatchObject({snapshot});
 });
 
 test("stores a dated snapshot alongside the active rows after a successful scrape", async () => {
@@ -81,8 +85,9 @@ test("stores a dated snapshot alongside the active rows after a successful scrap
         rows,
         tomorrowRows
     });
-    await expect(read(keys.rows)).resolves.toEqual(rows);
-    await expect(read(keys.tomorrow)).resolves.toEqual(tomorrowRows);
+    await expect(read(keys.active)).resolves.toMatchObject({snapshot: {rows, tomorrowRows}});
+    await expect(read(keys.rows)).resolves.toBeNull();
+    await expect(read(keys.tomorrow)).resolves.toBeNull();
 });
 
 test.each([300_001, 86_400_000])(
@@ -96,6 +101,7 @@ test.each([300_001, 86_400_000])(
 
         await expect(scrapper.getCurrentRows()).rejects.toBe(error);
         await expect(read(keys.rows)).resolves.toBeNull();
+        await expect(read(keys.active)).resolves.toBeNull();
         await expect(scrapper.getLastSuccessfulSnapshot()).resolves.toEqual(snapshot);
         expect(getRows).toHaveBeenCalledTimes(2);
     }
@@ -133,7 +139,8 @@ test("replaces the snapshot and invalidates derived caches only after a successf
 
     await scrapper.init();
 
-    await expect(read(keys.rows)).resolves.toEqual(nextRows);
+    await expect(read(keys.active)).resolves.toMatchObject({snapshot: {rows: nextRows}});
+    await expect(read(keys.rows)).resolves.toBeNull();
     await expect(read(keys.snapshot)).resolves.toMatchObject({rows: nextRows});
     await expect(read(keys.involved)).resolves.toBeNull();
     await expect(read(keys.tomorrowInvolved)).resolves.toBeNull();
@@ -211,7 +218,7 @@ test("preserves the existing empty-array result contract", async () => {
     await expect(read(keys.snapshot)).resolves.toMatchObject({rows: [], tomorrowRows: null});
 });
 
-test("propagates a rejected Redis commit before replacing the in-memory schedule", async () => {
+test("propagates a rejected Redis commit and does not expose a stale tomorrow value", async () => {
     await scrapper.init();
     const previousSnapshot = await read(keys.snapshot);
     jest.setSystemTime(Date.now() + 300_001);
@@ -225,6 +232,8 @@ test("propagates a rejected Redis commit before replacing the in-memory schedule
     redis.multi.mockReturnValueOnce(transaction);
 
     await expect(scrapper.getCurrentRows()).rejects.toBe(error);
-    await expect(scrapper.getTomorrowCurrentRows()).resolves.toEqual(tomorrowRows);
+    getRows.mockRejectedValue(error);
+    await expect(scrapper.getTomorrowCurrentRows()).rejects.toBe(error);
+    await expect(read(keys.active)).resolves.toBeNull();
     await expect(read(keys.snapshot)).resolves.toEqual(previousSnapshot);
 });

@@ -11,6 +11,7 @@ class QueueService extends RedisParent {
     #ttlForUserSelectionInSeconds = 200;
     #queues = [];
     #isInitiated = false;
+    #involvedCache = new Map();
 
     async init() {
         if (this.#isInitiated) return;
@@ -64,32 +65,26 @@ class QueueService extends RedisParent {
      * @returns {Promise<QueueContent>}
      */
     async getInvolvedQueues(isTomorrowContent = false) {
-        const actualKey = isTomorrowContent
-            ? this._queue_service_tomorrow_involved_queues_key
-            : this._queue_service_involved_queues_key
-
         const scrapperService = getScrapper();
-
-        const involvedValues = await this._getRedisValue(actualKey);
-
-        if (involvedValues) {
-            return JSON.parse(involvedValues);
-        }
+        const view = await scrapperService.getScheduleView();
 
         const queues = this.getQueues();
         const queuesCodes = queues.map(el => el.code);
 
 
-        let actualSelectedRows;
-
-        if (isTomorrowContent) {
-            actualSelectedRows = await scrapperService.getTomorrowCurrentRows();
-        } else {
-            actualSelectedRows = await scrapperService.getCurrentRowsFromActiveIndex();
-        }
+        const actualSelectedRows = isTomorrowContent ? view.snapshot.tomorrowRows
+            : view.remainingIndex >= 0 ? view.snapshot.rows.slice(view.remainingIndex) : [];
 
         if (!actualSelectedRows) {
             throw new Error("График на завтра еще не выставлен, попробуйте повторить позже")
+        }
+
+        const token = JSON.stringify([view.revision, isTomorrowContent ? view.tomorrowDate : view.dateKey,
+            isTomorrowContent ? null : view.remainingIndex, queuesCodes]);
+        const cached = this.#involvedCache.get(isTomorrowContent);
+        if (cached?.token === token) {
+            scrapperService.assertScheduleViewCurrent(view);
+            return cached.content;
         }
 
         const startIndex = prepareObjectToUse(queuesCodes);
@@ -109,7 +104,8 @@ class QueueService extends RedisParent {
 
         const content = { startIndex, actualQueuesKeys, actualSelectedRows };
 
-        await this._setRedisValue(actualKey, content)
+        scrapperService.assertScheduleViewCurrent(view);
+        this.#involvedCache.set(isTomorrowContent, {token, content});
 
         return content
     }

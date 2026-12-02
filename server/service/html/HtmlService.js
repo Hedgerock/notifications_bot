@@ -1,25 +1,32 @@
 import {buildTable} from "../../utils/htmlUtils/index.js";
 import {getScrapper} from "../scrapper/ScrapperService.js";
-import {RedisParent} from "../parent/RedisParent.js";
+import {getDayInfo} from "../../utils/getDayInfo.js";
 
 /**
  * @implements Startable
  */
-class HtmlService extends RedisParent {
-    #htmlContent;
-    #rowsSnapshot;
-    #ttlValue = 180;
+class HtmlService {
+    #rendered;
+    #lastBroadcast;
 
     async init() {
-        const scrapperService = getScrapper();
-        const rows = await scrapperService.getCurrentRows();
-        this.#rowsSnapshot = rows;
-        this.#htmlContent = buildTable(rows);
-        await this.#saveToRedis();
+        const view = await this.getHtmlView();
+        this.#lastBroadcast = {html: view.html, dateKey: view.dateKey};
     }
 
-    async #saveToRedis() {
-        await this._setRedisValueWithoutParse(this._html_service_html_key, this.#htmlContent, this.#ttlValue)
+    async getHtmlView() {
+        const scrapperService = getScrapper();
+        const view = await scrapperService.getScheduleView();
+        const token = JSON.stringify([view.revision, view.dateKey, view.activeIndex]);
+        if (this.#rendered?.token !== token) {
+            const dayInfo = getDayInfo(false, view.observedAt);
+            const html = buildTable(view.snapshot.rows, view.observedAt);
+            const heading = `Статус отключений на ${dayInfo.day} ${dayInfo.modifiedDate}.${dayInfo.modifiedMonth}.${dayInfo.year}`;
+            scrapperService.assertScheduleViewCurrent(view);
+            this.#rendered = {token, html, dateKey: view.dateKey, dayInfo, heading};
+        }
+        scrapperService.assertScheduleViewCurrent(view);
+        return this.#rendered;
     }
 
     /**
@@ -27,15 +34,7 @@ class HtmlService extends RedisParent {
      * @returns {Promise<string>}
      */
     async getHtmlContent() {
-        const html = await this._getRedisValue(this._html_service_html_key);
-
-        if (html) {
-            this.#htmlContent = html;
-            return this.#htmlContent;
-        }
-
-        await this.init();
-        return this.#htmlContent;
+        return (await this.getHtmlView()).html;
     }
 
     /**
@@ -43,19 +42,11 @@ class HtmlService extends RedisParent {
      * @returns {Promise<{status: boolean, html: string}>}
      */
     async invalidateHtmlContent() {
-        const scrapperService = getScrapper();
-        const rows = await scrapperService.getCurrentRows();
-        const isChanged = JSON.stringify(rows) !== JSON.stringify(this.#rowsSnapshot);
-
-        if (isChanged) {
-            this.#rowsSnapshot = rows;
-            this.#htmlContent = buildTable(rows);
-            await this.#saveToRedis();
-
-            console.log("Data updated, HTML updated and saved in Redis")
-        }
-
-        return { status: isChanged, html: this.#htmlContent };
+        const view = await this.getHtmlView();
+        const status = !this.#lastBroadcast || this.#lastBroadcast.html !== view.html ||
+            this.#lastBroadcast.dateKey !== view.dateKey;
+        if (status) this.#lastBroadcast = {html: view.html, dateKey: view.dateKey};
+        return {status, html: view.html, dateKey: view.dateKey, heading: view.heading};
     }
 
 }

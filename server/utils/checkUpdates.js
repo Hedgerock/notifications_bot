@@ -1,14 +1,36 @@
 import {clients} from "../constants/index.js";
 import {getHtmlService} from "../service/index.js";
+import {isScheduleUnavailable, writeScheduleEvent} from "./scheduleEvents.js";
 
-export async function checkUpdates() {
-    const htmlService = getHtmlService();
-    const { html, status } = await htmlService.invalidateHtmlContent();
+let pending;
+let lastUpdateFailed = false;
 
-    if (status) {
-        clients.forEach(res => res.write(
-            `data: ${JSON.stringify({ html })}\n\n`
-        ))
-
+function broadcast(payload) {
+    for (const res of [...clients]) {
+        if (res.destroyed || res.writableEnded) continue;
+        try {
+            writeScheduleEvent(res, payload);
+        } catch (error) {
+            console.error("Не удалось отправить обновление графика клиенту", error);
+        }
     }
+}
+
+async function publishUpdate() {
+    try {
+        const {html, status, heading, dateKey} = await getHtmlService().invalidateHtmlContent();
+        if (status || lastUpdateFailed || clients.some(isScheduleUnavailable)) {
+            broadcast({available: true, html, heading, dateKey});
+        }
+        lastUpdateFailed = false;
+    } catch (error) {
+        lastUpdateFailed = true;
+        console.error("Не удалось обновить график для веб-страницы", error);
+        broadcast({available: false, message: "Не удалось обновить график. Актуальные данные недоступны."});
+    }
+}
+
+export function checkUpdates() {
+    if (!pending) pending = publishUpdate().finally(() => { pending = null; });
+    return pending;
 }

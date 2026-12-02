@@ -2,7 +2,7 @@ import {isRowOfCurrentTime} from "../isRowOfCurrentTime.js";
 import {buildCell} from "./buildCell.js";
 import {getQueue} from "../../service/index.js";
 
-export function buildTable(rows) {
+export function buildTable(rows, date = new Date()) {
     const queueService = getQueue();
     const colSpanLength = queueService.getQueues().length;
 
@@ -17,7 +17,7 @@ export function buildTable(rows) {
     `;
 
     for (const row of rows) {
-        const isCurrentTime = isRowOfCurrentTime(row.time);
+        const isCurrentTime = isRowOfCurrentTime(row.time, date);
         let rowInd = 0;
         let cellInd = 0;
 

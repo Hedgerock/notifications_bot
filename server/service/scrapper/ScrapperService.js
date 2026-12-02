@@ -1,24 +1,23 @@
-import {getRows, isRowOfCurrentTime} from "../../utils/index.js";
+import {getRows} from "../../utils/index.js";
+import {randomUUID} from "node:crypto";
 import {RedisParent} from "../parent/RedisParent.js";
 import {IntervalTimeConstants} from "../../constants/index.js";
 import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
-import {getScheduleClock, getScheduleDate, parseScheduleInterval} from "../../utils/scheduleTime.js";
+import {getScheduleDate, getScheduleIndexes, parseScheduleInterval} from "../../utils/scheduleTime.js";
 
 /**
  * @implements Startable
  */
 class ScrapperService extends RedisParent {
-    #currentRows;
     #ttlSeconds = Math.floor(IntervalTimeConstants.SCRAPPER_INTERVAL_TIMEOUT_IN_MILLIS / 1_000);
     #isInitiated = false;
-    #tomorrowRows;
-    /** @type {Promise<Rows[]> | null} */
+    /** @type {Promise<ActiveSchedule> | null} */
     #rowsRequest = null;
 
     async init() {
         if (this.#isInitiated) return;
 
-        await this.getCurrentRows();
+        await this.getCurrentSchedule();
     }
 
     async #revalidateRows() {
@@ -45,23 +44,19 @@ class ScrapperService extends RedisParent {
             tomorrowRows
         };
 
+        const active = {schemaVersion: 1, revision: randomUUID(), snapshot};
         const transaction = AppCoreConstants.REDIS.multi()
             .set(this._scrapper_service_last_successful_snapshot_key, JSON.stringify(snapshot))
-            .set(this._scrapper_service_rows_key, JSON.stringify(rows), {EX: this.#ttlSeconds});
-
-        if (tomorrowRows !== null) {
-            transaction.set(this._scrapper_service_tomorrow_rows_key, JSON.stringify(tomorrowRows), {EX: this.#ttlSeconds});
-        } else {
-            transaction.del(this._scrapper_service_tomorrow_rows_key);
-        }
+            .set(this._scrapper_service_active_schedule_key, JSON.stringify(active), {EX: this.#ttlSeconds});
 
         await transaction
+            .del(this._scrapper_service_rows_key)
+            .del(this._scrapper_service_tomorrow_rows_key)
             .del(this._queue_service_involved_queues_key)
             .del(this._queue_service_tomorrow_involved_queues_key)
+            .del(this._html_service_html_key)
             .exec();
-
-        this.#currentRows = rows;
-        this.#tomorrowRows = tomorrowRows;
+        return active;
     }
 
     #validateRowsTimes(rows) {
@@ -70,19 +65,27 @@ class ScrapperService extends RedisParent {
         }
     }
 
-    #findActiveIndex(rows, date) {
-        return rows.findIndex(row => {
-            return isRowOfCurrentTime(row.time, date);
-        })
+    #validateActive(active) {
+        const snapshot = active?.snapshot;
+        if (active?.schemaVersion !== 1 || typeof active.revision !== "string" || !active.revision ||
+            snapshot?.schemaVersion !== 1 || typeof snapshot.scheduleDate !== "string" ||
+            typeof snapshot.fetchedAt !== "string" || !Number.isFinite(Date.parse(snapshot.fetchedAt)) ||
+            !Array.isArray(snapshot.rows) || (snapshot.tomorrowRows !== null && !Array.isArray(snapshot.tomorrowRows))) {
+            throw new TypeError("Некорректный активный снимок графика");
+        }
+        this.#validateRowsTimes(snapshot.rows);
+        if (snapshot.tomorrowRows !== null) this.#validateRowsTimes(snapshot.tomorrowRows);
     }
 
-    #findUpcomingIndex(rows, date) {
-        const {minuteOfDay} = getScheduleClock(date);
-        return rows.findIndex(row => {
-            if (!row.time) return false;
-            const {start, end} = parseScheduleInterval(row.time);
-            return end > start && start > minuteOfDay;
-        });
+    #isFresh(active, date = new Date()) {
+        const age = date.getTime() - Date.parse(active.snapshot.fetchedAt);
+        return active.snapshot.scheduleDate === getScheduleDate(date) && age >= 0 && age < this.#ttlSeconds * 1000;
+    }
+
+    #assertFresh(active, date = new Date()) {
+        if (!this.#isFresh(active, date)) {
+            throw new Error("График устарел во время обработки; требуется повторный запрос");
+        }
     }
 
     /**
@@ -96,11 +99,11 @@ class ScrapperService extends RedisParent {
 
     /**
      *
-     * @returns {Promise<Rows[]>}
+     * @returns {Promise<ActiveSchedule>}
      */
-    getCurrentRows() {
+    getCurrentSchedule() {
         if (!this.#rowsRequest) {
-            this.#rowsRequest = this.#loadCurrentRows().finally(() => {
+            this.#rowsRequest = this.#loadCurrentSchedule().finally(() => {
                 this.#rowsRequest = null;
             });
         }
@@ -108,19 +111,47 @@ class ScrapperService extends RedisParent {
         return this.#rowsRequest;
     }
 
-    async #loadCurrentRows() {
+    async #loadCurrentSchedule() {
         if (this.#isInitiated) {
-            const rows = await this._getRedisValue(this._scrapper_service_rows_key);
+            const raw = await this._getRedisValue(this._scrapper_service_active_schedule_key);
 
-            if (rows) {
-                this.#currentRows = JSON.parse(rows);
-                return this.#currentRows;
+            if (raw) {
+                const active = JSON.parse(raw);
+                this.#validateActive(active);
+                if (this.#isFresh(active)) return active;
             }
         }
 
-        await this.#revalidateRows();
+        const active = await this.#revalidateRows();
+        this.#assertFresh(active);
         this.#isInitiated = true;
-        return this.#currentRows;
+        return active;
+    }
+
+    async getScheduleView() {
+        const active = await this.getCurrentSchedule();
+        const observedAt = new Date();
+        this.#assertFresh(active, observedAt);
+        return {
+            ...active,
+            observedAt,
+            dateKey: active.snapshot.scheduleDate,
+            tomorrowDate: getScheduleDate(observedAt, 1),
+            ...getScheduleIndexes(active.snapshot.rows, observedAt)
+        };
+    }
+
+    assertScheduleViewCurrent(view) {
+        const now = new Date();
+        this.#assertFresh(view, now);
+        const indexes = getScheduleIndexes(view.snapshot.rows, now);
+        if (indexes.activeIndex !== view.activeIndex || indexes.remainingIndex !== view.remainingIndex) {
+            throw new Error("Интервал графика изменился во время обработки; требуется повторный запрос");
+        }
+    }
+
+    async getCurrentRows() {
+        return (await this.getScheduleView()).snapshot.rows;
     }
 
     /**
@@ -128,25 +159,20 @@ class ScrapperService extends RedisParent {
      * @returns {Promise<Rows[]>}
      */
     async getCurrentRowsFromActiveIndex() {
-        const rows = await this.getCurrentRows();
-        const now = new Date();
-        const activeIndex = this.#findActiveIndex(rows, now);
-        const startIndex = activeIndex >= 0 ? activeIndex : this.#findUpcomingIndex(rows, now);
-        return startIndex >= 0 ? rows.slice(startIndex) : [];
+        const view = await this.getScheduleView();
+        return view.remainingIndex >= 0 ? view.snapshot.rows.slice(view.remainingIndex) : [];
     }
 
     async getTomorrowCurrentRows() {
-        return this.#tomorrowRows;
+        return (await this.getScheduleView()).snapshot.tomorrowRows;
     }
 
     async getActiveIndex() {
-        const rows = await this.getCurrentRows();
-        return this.#findActiveIndex(rows, new Date());
+        return (await this.getScheduleView()).activeIndex;
     }
 
     async getNextActiveIndex() {
-        const rows = await this.getCurrentRows();
-        return this.#findUpcomingIndex(rows, new Date());
+        return (await this.getScheduleView()).nextIndex;
     }
 }
 

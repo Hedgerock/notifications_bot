@@ -1,0 +1,5 @@
+strictDepBuilds: true
+allowBuilds:
+  msgpackr-extract@3.0.3: true
+  puppeteer@24.40.0: true
+  unrs-resolver@1.11.1: true

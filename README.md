@@ -133,6 +133,7 @@ QUEUE_LIMIT_DURATION=1000
 Never commit real tokens, passwords, or secrets.
 
 ## Start the Application
+Container builds pin pnpm 10.33.0 and use an explicit dependency build policy.
 ```bash
 docker compose up --build
 ```

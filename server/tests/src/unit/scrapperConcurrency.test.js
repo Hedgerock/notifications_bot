@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, expect, jest, test} from "@jest/globals";
 import {createRedisMock} from "../../helpers/createRedisMock.js";
+import {createActiveSchedule} from "../../helpers/createActiveSchedule.js";
 
 const getRows = jest.fn();
 const rows = [
@@ -105,7 +106,7 @@ test.each(["init", "reader"])("initialization and readers share a scrape when %s
 });
 
 test("a reader during initialization waits for the new result instead of returning an older Redis value", async () => {
-    await redis.set("rows:latest", JSON.stringify(updatedRows), {EX: 300});
+    await redis.set("schedule:active:v1", JSON.stringify(createActiveSchedule(updatedRows)), {EX: 300});
     const scrape = holdScrape();
     const initialization = scrapper.init();
     await scrape.started;
@@ -118,7 +119,7 @@ test("a reader during initialization waits for the new result instead of returni
 });
 
 test("the first reader performs full initialization even if an active row cache already exists", async () => {
-    await redis.set("rows:latest", JSON.stringify(updatedRows), {EX: 300});
+    await redis.set("schedule:active:v1", JSON.stringify(createActiveSchedule(updatedRows)), {EX: 300});
 
     await expect(scrapper.getCurrentRows()).resolves.toEqual(rows);
     await expect(scrapper.getTomorrowCurrentRows()).resolves.toEqual(tomorrowRows);
@@ -274,7 +275,7 @@ test("a shared Redis publication failure is propagated and a later request can r
 
 test("a cached JSON parse error is shared and does not block recovery after the cache is repaired", async () => {
     await scrapper.init();
-    await redis.set("rows:latest", "invalid JSON", {EX: 300});
+    await redis.set("schedule:active:v1", "invalid JSON", {EX: 300});
 
     const outcomes = await Promise.allSettled([scrapper.getCurrentRows(), scrapper.getCurrentRows()]);
 
@@ -284,7 +285,7 @@ test("a cached JSON parse error is shared and does not block recovery after the 
     }
     expect(outcomes[0].reason).toBe(outcomes[1].reason);
 
-    await redis.set("rows:latest", JSON.stringify(updatedRows), {EX: 300});
+    await redis.set("schedule:active:v1", JSON.stringify(createActiveSchedule(updatedRows)), {EX: 300});
     await expect(scrapper.getCurrentRows()).resolves.toEqual(updatedRows);
     expect(getRows).toHaveBeenCalledTimes(1);
 });
@@ -292,7 +293,7 @@ test("a cached JSON parse error is shared and does not block recovery after the 
 test("completed operations release the shared request so later calls can read and refresh again", async () => {
     await scrapper.init();
     await expect(scrapper.getCurrentRows()).resolves.toEqual(rows);
-    await redis.set("rows:latest", JSON.stringify(updatedRows), {EX: 300});
+    await redis.set("schedule:active:v1", JSON.stringify(createActiveSchedule(updatedRows)), {EX: 300});
     await expect(scrapper.getCurrentRows()).resolves.toEqual(updatedRows);
     expireActiveCache();
     getRows.mockResolvedValue({rows, tomorrowRows});

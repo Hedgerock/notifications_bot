@@ -2,11 +2,15 @@
 
 - [Сбор графиков: контракт и проверки](scraping.md).
 - [Время и выбор интервалов](time-and-intervals.md).
+- [Актуальность графика, очередей и веб-страницы](cache-freshness.md).
+- [Сборка контейнера и зависимости](container-build.md).
 - [План стабилизации](roadmap.md).
 - Архитектурные решения:
   - [ADR-0001: Владение браузером при сборе графика](adr/0001-browser-lifecycle.md).
   - [ADR-0002: Последний успешный снимок без автоматического использования](adr/0002-last-successful-snapshot.md).
   - [ADR-0003: Общая выполняющаяся операция получения графика](adr/0003-shared-schedule-request.md).
   - [ADR-0004: Время графика и выбор интервалов](adr/0004-schedule-time-and-intervals.md).
+  - [ADR-0005: Актуальность исходного графика и производных кешей](adr/0005-schedule-cache-freshness.md).
+  - [ADR-0006: Версия pnpm и скрипты сборки зависимостей](adr/0006-pinned-package-manager-and-build-policy.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).

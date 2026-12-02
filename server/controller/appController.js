@@ -11,6 +11,7 @@ import {getHtmlService} from "../service/index.js";
 import {initFinalHtml} from "../utils/htmlUtils/index.js";
 import {appStatusNotificationWorker} from "../workers/appStatusNotificationWorker.js";
 import {AppCoreConstants} from "../constants/AppCoreConstantsClass.js";
+import {writeScheduleEvent} from "../utils/scheduleEvents.js";
 
 /**
  *
@@ -110,8 +111,8 @@ export async function turnUp(req, res) {
 export async function mainRootFunction(req, res) {
     try {
         const htmlService = getHtmlService();
-        const tableHtml = await htmlService.getHtmlContent();
-        res.send(initFinalHtml(tableHtml));
+        const view = await htmlService.getHtmlView();
+        res.send(initFinalHtml(view.html, view.dayInfo));
     } catch (e) {
         console.error(e);
         res.status(ResponseStatus.INTERNAL_ERROR).send("Ошибка при получении данных")
@@ -124,17 +125,28 @@ export async function mainRootFunction(req, res) {
  * @param {ExpressResponse} res
  * @returns {ExpressResponse}
  */
-export function eventsRootFunction(req, res) {
+export async function eventsRootFunction(req, res) {
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
+    res.flushHeaders?.();
 
+    let closed = false;
     clients.push(res);
     req.on("close", () => {
+        closed = true;
         const idx = clients.indexOf(res);
 
         if (idx !== -1) {
             clients.splice(idx, 1);
         }
     })
+
+    try {
+        const view = await getHtmlService().getHtmlView();
+        if (!closed) writeScheduleEvent(res, {available: true, html: view.html, heading: view.heading, dateKey: view.dateKey});
+    } catch (error) {
+        console.error("Не удалось получить начальное состояние графика", error);
+        if (!closed) writeScheduleEvent(res, {available: false, message: "Актуальный график временно недоступен."});
+    }
 }

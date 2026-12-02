@@ -19,6 +19,7 @@ export const NotificationConstants = Object.freeze({
 
 export const IntervalTimeConstants = Object.freeze({
     SCRAPPER_INTERVAL_TIMEOUT_IN_MILLIS: 300_000,
+    HTML_UPDATE_INTERVAL_IN_MILLIS: 30_000,
     NOTIFICATION_PAUSE_TIME_IN_MILLIS: 900_000,
     SESSION_CLEANER_TIME_IN_MILLIS: 25_000,
     SCHEDULE_NOTIFICATION_TIME_IN_MILLIS: 60_000,

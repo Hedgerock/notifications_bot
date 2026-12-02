@@ -38,7 +38,7 @@ export async function startServer() {
     server.use(express.static(path.join(AppCoreConstants.ROOT_DIR, "public")))
     server.use(express.json());
 
-    setInterval(checkUpdates, IntervalTimeConstants.SCRAPPER_INTERVAL_TIMEOUT_IN_MILLIS);
+    setInterval(checkUpdates, IntervalTimeConstants.HTML_UPDATE_INTERVAL_IN_MILLIS);
     setInterval(sessionCleanerWorker, IntervalTimeConstants.SESSION_CLEANER_TIME_IN_MILLIS);
     setInterval(scheduleNotificationsWorker, IntervalTimeConstants.SCHEDULE_NOTIFICATION_TIME_IN_MILLIS);
     startNotificationWorker();

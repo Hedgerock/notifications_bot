@@ -1,8 +1,9 @@
 FROM node:20-slim AS deps
 WORKDIR /usr/src/server
 
-RUN npm install -g pnpm
-COPY package.json pnpm-lock.yaml ./
+RUN npm install -g pnpm@10.33.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 RUN pnpm install --prod --frozen-lockfile
 
 FROM node:20-slim AS runner
@@ -15,7 +16,7 @@ RUN apt-get update && apt-get install -y \
     libxss1 libxdamage1 libxi6 libxtst6 libcups2 libdrm2 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g pnpm
+RUN npm install -g pnpm@10.33.0
 
 COPY --from=deps /usr/src/server/node_modules ./node_modules
 COPY . .

@@ -17,8 +17,24 @@ export function getScheduleClock(date = new Date()) {
     return {year, month, day, hour, minute, minuteOfDay: hour * 60 + minute, dateKey};
 }
 
-export function getScheduleDate(date = new Date()) {
-    return getScheduleClock(date).dateKey;
+export function getScheduleDate(date = new Date(), dayOffset = 0) {
+    const clock = getScheduleClock(date);
+    if (dayOffset === 0) return clock.dateKey;
+    if (!Number.isInteger(dayOffset)) throw new TypeError("Смещение календарного дня должно быть целым числом");
+    return new Date(Date.UTC(clock.year, clock.month - 1, clock.day + dayOffset)).toISOString().slice(0, 10);
+}
+
+export function getScheduleIndexes(rows, date = new Date()) {
+    const {minuteOfDay} = getScheduleClock(date);
+    let activeIndex = -1;
+    let nextIndex = -1;
+    rows.forEach((row, index) => {
+        if (!row.time) return;
+        const {start, end} = parseScheduleInterval(row.time);
+        if (activeIndex < 0 && minuteOfDay >= start && minuteOfDay < end) activeIndex = index;
+        if (nextIndex < 0 && end > start && start > minuteOfDay) nextIndex = index;
+    });
+    return {activeIndex, nextIndex, remainingIndex: activeIndex >= 0 ? activeIndex : nextIndex};
 }
 
 /**

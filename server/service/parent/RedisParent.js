@@ -97,6 +97,7 @@ export class RedisParent {
      * @protected
      */
     _scrapper_service_last_successful_snapshot_key = "schedule:last_successful:v1";
+    _scrapper_service_active_schedule_key = "schedule:active:v1";
     /**
      *
      * @type {string}
