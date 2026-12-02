@@ -39,7 +39,7 @@ function enableTomorrow() {
 
 beforeEach(() => {
     jest.resetAllMocks();
-    jest.useFakeTimers({now: new Date(2026, 11, 1, 10, 15)});
+    jest.useFakeTimers({now: new Date("2026-12-01T08:15:00.000Z")});
     delete process.env.PUPPETEER_EXECUTABLE_PATH;
 
     page = {
@@ -139,8 +139,8 @@ test.each([
     expect(browser.close).toHaveBeenCalledTimes(1);
 });
 
-test("closes the browser when mapping extracted data throws", async () => {
-    page.$$eval.mockResolvedValue([{time: "invalid", values: []}]);
+test.each(["invalid", "25:00-26:00"])("closes the browser when mapping an invalid interval throws: %s", async time => {
+    page.$$eval.mockResolvedValue([{time, values: []}]);
 
     await expect(getRows()).rejects.toBeInstanceOf(TypeError);
     expect(browser.close).toHaveBeenCalledTimes(1);

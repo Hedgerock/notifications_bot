@@ -2,6 +2,7 @@ import {getRows, isRowOfCurrentTime} from "../../utils/index.js";
 import {RedisParent} from "../parent/RedisParent.js";
 import {IntervalTimeConstants} from "../../constants/index.js";
 import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
+import {getScheduleClock, getScheduleDate, parseScheduleInterval} from "../../utils/scheduleTime.js";
 
 /**
  * @implements Startable
@@ -9,7 +10,6 @@ import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
 class ScrapperService extends RedisParent {
     #currentRows;
     #ttlSeconds = Math.floor(IntervalTimeConstants.SCRAPPER_INTERVAL_TIMEOUT_IN_MILLIS / 1_000);
-    #activeIndex;
     #isInitiated = false;
     #tomorrowRows;
     /** @type {Promise<Rows[]> | null} */
@@ -22,11 +22,11 @@ class ScrapperService extends RedisParent {
     }
 
     async #revalidateRows() {
-        const scheduleDate = this.#getScheduleDate(new Date());
+        const scheduleDate = getScheduleDate(new Date());
         const { rows, tomorrowRows } = await getRows();
         const fetchedAt = new Date();
 
-        if (this.#getScheduleDate(fetchedAt) !== scheduleDate) {
+        if (getScheduleDate(fetchedAt) !== scheduleDate) {
             throw new Error("Во время сбора графика изменился календарный день; требуется повторный сбор");
         }
 
@@ -34,7 +34,8 @@ class ScrapperService extends RedisParent {
             throw new TypeError("Результат сбора должен содержать rows: Rows[] и tomorrowRows: Rows[] | null");
         }
 
-        const activeIndex = this.#findActiveIndex(rows);
+        this.#validateRowsTimes(rows);
+        if (tomorrowRows !== null) this.#validateRowsTimes(tomorrowRows);
         /** @type {ScheduleSnapshot} */
         const snapshot = {
             schemaVersion: 1,
@@ -61,21 +62,27 @@ class ScrapperService extends RedisParent {
 
         this.#currentRows = rows;
         this.#tomorrowRows = tomorrowRows;
-        this.#activeIndex = activeIndex;
     }
 
-    #getScheduleDate(date) {
-        const parts = new Intl.DateTimeFormat("en", {
-            timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit"
-        }).formatToParts(date);
-        const value = type => parts.find(part => part.type === type).value;
-        return `${value("year")}-${value("month")}-${value("day")}`;
+    #validateRowsTimes(rows) {
+        for (const row of rows) {
+            if (row.time) parseScheduleInterval(row.time);
+        }
     }
 
-    #findActiveIndex(rows = this.#currentRows) {
+    #findActiveIndex(rows, date) {
         return rows.findIndex(row => {
-            return isRowOfCurrentTime(row.time);
+            return isRowOfCurrentTime(row.time, date);
         })
+    }
+
+    #findUpcomingIndex(rows, date) {
+        const {minuteOfDay} = getScheduleClock(date);
+        return rows.findIndex(row => {
+            if (!row.time) return false;
+            const {start, end} = parseScheduleInterval(row.time);
+            return end > start && start > minuteOfDay;
+        });
     }
 
     /**
@@ -122,7 +129,10 @@ class ScrapperService extends RedisParent {
      */
     async getCurrentRowsFromActiveIndex() {
         const rows = await this.getCurrentRows();
-        return rows.slice(this.#activeIndex);
+        const now = new Date();
+        const activeIndex = this.#findActiveIndex(rows, now);
+        const startIndex = activeIndex >= 0 ? activeIndex : this.#findUpcomingIndex(rows, now);
+        return startIndex >= 0 ? rows.slice(startIndex) : [];
     }
 
     async getTomorrowCurrentRows() {
@@ -130,14 +140,13 @@ class ScrapperService extends RedisParent {
     }
 
     async getActiveIndex() {
-        return this.#activeIndex;
+        const rows = await this.getCurrentRows();
+        return this.#findActiveIndex(rows, new Date());
     }
 
     async getNextActiveIndex() {
-        const currentRowsTotalIndexes = this.#currentRows.length - 1;
-        const candidateIndex = this.#activeIndex + 1;
-
-        return currentRowsTotalIndexes < candidateIndex ? 0 : candidateIndex;
+        const rows = await this.getCurrentRows();
+        return this.#findUpcomingIndex(rows, new Date());
     }
 }
 

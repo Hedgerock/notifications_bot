@@ -1,4 +1,5 @@
 export * from "./getTime.js";
+export * from "./scheduleTime.js";
 export * from "./isRowOfCurrentTime.js";
 export * from "./checkUpdates.js";
 export * from "./format.js";

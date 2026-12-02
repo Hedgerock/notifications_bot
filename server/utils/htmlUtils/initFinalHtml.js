@@ -1,15 +1,7 @@
-import {getTime} from "../getTime.js";
-import {DAYS} from "../../constants/index.js";
+import {getDayInfo} from "../getDayInfo.js";
 
 export function initFinalHtml(tableHtml) {
-    const {now} = getTime();
-
-    const day = DAYS[now.getDay()];
-    const date = now.getDate();
-    const modifiedDate = date <= 9 ? `0${date}` : date;
-    const month = now.getMonth() + 1;
-    const modifiedMonth = month <= 9 ? `0${month}` : month;
-    const year = now.getFullYear();
+    const {day, modifiedDate, modifiedMonth, year} = getDayInfo();
 
     return `
         <html lang="ua">

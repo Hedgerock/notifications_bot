@@ -1,23 +1,14 @@
-import {getTime} from "./getTime.js";
+import {getScheduleClock, parseScheduleInterval} from "./scheduleTime.js";
 
 /**
  *
- * @param {string} time
+ * @param {string | null} time
+ * @param {Date} [date]
  * @returns {boolean}
  */
-export function isRowOfCurrentTime(time) {
+export function isRowOfCurrentTime(time, date = new Date()) {
     if (!time) return false;
-
-    const { now } = getTime();
-    const curHours = now.getHours();
-    const curMinutes = now.getMinutes();
-
-    const [[startHours, startMinutes], [endHours, endMinutes]] =
-        time.split("-").map(el => el.split(":").map(Number));
-
-    const startTotal= startHours * 60 + startMinutes;
-    const endTotal= endHours * 60 + endMinutes;
-    const curTotal= curHours * 60 + curMinutes;
-
-    return curTotal >= startTotal && curTotal < endTotal;
+    const {start, end} = parseScheduleInterval(time);
+    const {minuteOfDay} = getScheduleClock(date);
+    return minuteOfDay >= start && minuteOfDay < end;
 }

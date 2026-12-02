@@ -1,3 +1,5 @@
+import {getScheduleClock, parseScheduleInterval} from "./scheduleTime.js";
+
 /**
  *
  * @param {Date} date
@@ -5,10 +7,7 @@
  * @returns {number}
  */
 export function minutesUntil(date, timeStr) {
-    const dateMinutes = date.getHours() * 60 + date.getMinutes();
-
-    const [hh, mm] = timeStr.split("-")[0].split(":").map(Number);
-    const strMinutes = hh * 60 + mm;
-
-    return strMinutes - dateMinutes;
+    const {minuteOfDay} = getScheduleClock(date);
+    const {start} = parseScheduleInterval(timeStr);
+    return start - minuteOfDay;
 }
