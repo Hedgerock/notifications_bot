@@ -1,67 +1,40 @@
-import {getCurrentContentForSpecificQueues} from "../../utils/telegramBotUtils/commands/utils/index.js";
 import {notificationService} from "../../service/index.js";
-import {format} from "../../utils/index.js";
+import {format} from "../../utils/format.js";
 
 /**
  * @param {NotificationParams} options
+ * @param {NotificationSchedule[]} schedules
  * @returns {Promise<void>}
  */
-export async function startTodoNotification(options = {...options}) {
-    const {notificationFor, queues, userId, timeBeforeNotify} = options;
+export async function startTodoNotification(options, schedules, assertCurrent = () => {}) {
+    const {notificationFor, queues, userId, timeBeforeNotify, groupId} = options;
+    for (const schedule of schedules) {
+        assertCurrent();
+        const {finalQueues, codes} = notificationService.getQueuesForWorkAndCodes(
+            queues, schedule.events, timeBeforeNotify);
+        if (!finalQueues.length) continue;
 
-    const {times, actualQueuesKeys} = await getCurrentContentForSpecificQueues(queues);
-
-    const activeQueues = queues.filter(el => actualQueuesKeys.includes(el.code));
-
-    if (activeQueues.length) {
-
-        const {finalQueues, codes} =
-            notificationService.getQueuesForWorkAndCodes(activeQueues, times, timeBeforeNotify);
-
-        if (finalQueues.length) {
-            const rawRedisKey = notificationService.getRawNotificationKey(notificationFor);
-            let redisKey;
-            /**
-             * @type {NotificationFields<QueueFields>}
-             */
-            let notificationFields = {
-                notificationsAbout: "activeQueues",
-                currentFields: /** @type{QueueFields} */ {
-                    user_id: userId,
-                    time_before_notify: timeBeforeNotify,
-                    queues_data: finalQueues,
-                    queue_codes: codes,
-                    notification_for: notificationFor
-                }
-            };
-
-            switch (notificationFor) {
-                case "user":
-                    redisKey = format(rawRedisKey,userId,codes);
-                    notificationFields = {...notificationFields, currentFields: {
-                        ...notificationFields.currentFields,
-                        redis_key: redisKey
-                    }};
-                    break;
-                case "group":
-                    const {groupId} = options
-                    redisKey = format(rawRedisKey,userId,groupId,codes);
-                    notificationFields = {...notificationFields, currentFields: {
-                        ...notificationFields.currentFields,
-                        redis_key: redisKey,
-                        group_id: groupId
-                    }};
-                    break;
-                default:
-                    throw new Error(`Уведомление для ${notificationFor} не найдено`)
+        const rawKey = notificationService.getRawNotificationKey(notificationFor);
+        const redisKey = notificationFor === "group"
+            ? format(rawKey, userId, groupId, codes) : format(rawKey, userId, codes);
+        const notificationFields = {
+            notificationsAbout: "activeQueues",
+            currentFields: {
+                user_id: userId,
+                ...(notificationFor === "group" ? {group_id: groupId} : {}),
+                time_before_notify: timeBeforeNotify,
+                queues_data: finalQueues,
+                queue_codes: codes,
+                notification_for: notificationFor,
+                redis_key: redisKey,
+                schedule_date: schedule.scheduleDate
             }
-
-            const isSent =
-                await notificationService.isNotificationSent(notificationFor, notificationFields)
-
-            if (!isSent) {
-                await notificationService.addNewJob(notificationFields, {delay: 0})
-            }
-        }
+        };
+        const isSent = await notificationService.isNotificationSent(notificationFor, notificationFields);
+        if (isSent) continue;
+        assertCurrent();
+        const current = notificationService.getQueuesForWorkAndCodes(queues, schedule.events, timeBeforeNotify);
+        if (current.codes !== codes) continue;
+        await notificationService.addNewJob(notificationFields, {delay: 0});
     }
 }

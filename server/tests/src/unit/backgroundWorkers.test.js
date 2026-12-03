@@ -1,20 +1,16 @@
 import {afterEach, beforeEach, expect, jest, test} from "@jest/globals";
 import {createBackgroundTask} from "../../../utils/createBackgroundTask.js";
 
-const getContent = jest.fn();
-const initSchedules = jest.fn();
-const notificationService = {getResetScheduledValue: jest.fn(), getCounterForWork: jest.fn()};
+const getScheduleView = jest.fn();
 let redis;
 let workers;
-
 jest.unstable_mockModule("../../../service/index.js", () => ({
-    notificationService,
-    getQueue: () => ({getQueues: () => [{code: "2.1"}]}),
-    sessionService: {getSessionKey: () => "session:*"}
+    getScrapper: () => ({getScheduleView}),
+    getQueue: () => ({getQueues: () => []}),
+    sessionService: {getSessionKey: () => "session:*"},
+    userService: {}
 }));
-jest.unstable_mockModule("../../../utils/index.js", () => ({minutesUntil: () => 60}));
-jest.unstable_mockModule("../../../utils/telegramBotUtils/commands/utils/index.js", () => ({getCurrentContentForSpecificQueues: getContent}));
-jest.unstable_mockModule("../../../workers/utils/index.js", () => ({initSchedules}));
+jest.unstable_mockModule("../../../workers/utils/initSchedules.js", () => ({initSchedules: jest.fn()}));
 jest.unstable_mockModule("../../../constants/AppCoreConstantsClass.js", () => ({AppCoreConstants: {REDIS: redis}}));
 
 beforeEach(async () => {
@@ -22,36 +18,20 @@ beforeEach(async () => {
     jest.useFakeTimers();
     jest.spyOn(console, "error").mockImplementation(() => {});
     jest.spyOn(console, "log").mockImplementation(() => {});
-    getContent.mockReset().mockResolvedValue({times: {}});
-    initSchedules.mockReset().mockResolvedValue(undefined);
-    notificationService.getResetScheduledValue.mockReset().mockResolvedValue(false);
-    notificationService.getCounterForWork.mockReset().mockResolvedValue(0);
+    getScheduleView.mockReset().mockResolvedValue({dateKey: "2026-12-03", tomorrowDate: "2026-12-04", snapshot: {rows: [], tomorrowRows: null}});
     redis = {scanIterator: jest.fn(() => (async function* () {})())};
     const {scheduleNotificationsWorker} = await import("../../../workers/scheduleNotificationsWorker.js");
     const {sessionCleanerWorker} = await import("../../../workers/sessionCleanerWorker.js");
-    const {invalidateGlobalNotificationCounter} = await import("../../../workers/utils/invalidateGlobalNotificationCounter.js");
-    workers = {scheduleNotificationsWorker, sessionCleanerWorker, invalidateGlobalNotificationCounter};
+    workers = {scheduleNotificationsWorker, sessionCleanerWorker};
 });
 afterEach(() => { jest.clearAllTimers(); jest.useRealTimers(); jest.restoreAllMocks(); });
-
-test("importing workers does not start a counter-reset timer", () => {
-    expect(jest.getTimerCount()).toBe(0);
-});
-
-test.each(["scheduleNotificationsWorker", "sessionCleanerWorker", "invalidateGlobalNotificationCounter"])(
+test("importing workers does not start timers", () => expect(jest.getTimerCount()).toBe(0));
+test.each(["scheduleNotificationsWorker", "sessionCleanerWorker"])(
     "%s handles a dependency failure at the background boundary and can run again", async name => {
         const error = new Error("dependency unavailable");
-        let failedCall;
-        if (name === "scheduleNotificationsWorker") {
-            failedCall = getContent;
-            getContent.mockRejectedValueOnce(error);
-        } else if (name === "sessionCleanerWorker") {
-            failedCall = redis.scanIterator;
-            redis.scanIterator.mockImplementationOnce(() => (async function* () { throw error; })());
-        } else {
-            failedCall = notificationService.getResetScheduledValue;
-            failedCall.mockRejectedValueOnce(error);
-        }
+        const failedCall = name === "scheduleNotificationsWorker" ? getScheduleView : redis.scanIterator;
+        if (name === "scheduleNotificationsWorker") getScheduleView.mockRejectedValueOnce(error);
+        else redis.scanIterator.mockImplementationOnce(() => (async function* () { throw error; })());
         const run = createBackgroundTask(name, workers[name]);
         await expect(run()).resolves.toBeUndefined();
         expect(console.error).toHaveBeenCalledWith(`Фоновая задача ${name} завершилась с ошибкой`, error);

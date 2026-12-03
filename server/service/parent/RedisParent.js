@@ -30,18 +30,6 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _notification_service_counter_for_work_key = "counter_for_work_value";
-    /**
-     *
-     * @type {string}
-     * @protected
-     */
-    _notification_service_reset_scheduled_key = "reset_scheduled";
-    /**
-     *
-     * @type {string}
-     * @protected
-     */
     _notification_service_user_group_notification_key = "notified:%s:%s:%s";
     /**
      *

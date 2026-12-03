@@ -20,7 +20,6 @@ import {appRouter} from "./routes/appRoutes.js";
 import {getHtmlService, getQueue, getScrapper} from "./service/index.js";
 import {AppCoreConstants} from "./constants/AppCoreConstantsClass.js";
 import {createBackgroundTask} from "./utils/createBackgroundTask.js";
-import {invalidateGlobalNotificationCounter} from "./workers/utils/invalidateGlobalNotificationCounter.js";
 
 export async function startServer() {
     const server = express();
@@ -43,7 +42,6 @@ export async function startServer() {
     setInterval(createBackgroundTask("checkUpdates", checkUpdates), IntervalTimeConstants.HTML_UPDATE_INTERVAL_IN_MILLIS);
     setInterval(createBackgroundTask("sessionCleanerWorker", sessionCleanerWorker), IntervalTimeConstants.SESSION_CLEANER_TIME_IN_MILLIS);
     setInterval(createBackgroundTask("scheduleNotificationsWorker", scheduleNotificationsWorker), IntervalTimeConstants.SCHEDULE_NOTIFICATION_TIME_IN_MILLIS);
-    setInterval(createBackgroundTask("invalidateGlobalNotificationCounter", invalidateGlobalNotificationCounter), IntervalTimeConstants.NOTIFICATION_PAUSE_TIME_IN_MILLIS);
     startNotificationWorker();
 
     server.use("", appRouter);

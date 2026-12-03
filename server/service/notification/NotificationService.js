@@ -1,4 +1,5 @@
-import {format, minutesUntil} from "../../utils/index.js";
+import {format} from "../../utils/format.js";
+import {isInNotificationWindow} from "../../utils/notificationTime.js";
 import {RedisParent} from "../parent/RedisParent.js";
 import {UTILITY_DELIMITER_FOR_DATA, UTILITY_EMPTY_VALUE} from "../../dictionary/index.js";
 import {emojis} from "../../constants/index.js";
@@ -87,77 +88,22 @@ class NotificationService extends RedisParent {
     }
 
     /**
-     *
      * @param {QueueInstance[]} activeQueues
-     * @param {times: {[p:string]: {time: string, value: string[]}[]}} times
+     * @param {NotificationSchedule["events"]} events
      * @param {number} timeBeforeNotify
      * @returns {{finalQueues: {code: string, content: {time: string, value: string[]}}[], codes: string}}
      */
-    getQueuesForWorkAndCodes(activeQueues, times, timeBeforeNotify) {
-        /**
-         *
-         * @type {{code: string, content: {time: string, value: string[]}}[]}
-         */
+    getQueuesForWorkAndCodes(activeQueues, events, timeBeforeNotify, now = new Date()) {
         const finalQueues = [];
-
-        activeQueues.forEach(q => {
-            const code = q.code;
-            const currentQueue = times[code];
-
-            const currentRow = currentQueue.find(r => {
-                const diff = minutesUntil(new Date(), r.time);
-                return diff <= timeBeforeNotify && diff > 0;
-            })
-
-            if (!currentRow) {
-                return;
+        for (const {code} of activeQueues) {
+            let nearest;
+            for (const event of events[code] || []) {
+                if (isInNotificationWindow(event.startsAt, now, timeBeforeNotify) &&
+                    (!nearest || event.startsAt < nearest.startsAt)) nearest = event;
             }
-
-            finalQueues.push({ code, content: currentRow })
-
-        })
-        const codes = this.#setUpCodes(finalQueues);
-        return {finalQueues, codes};
-    }
-
-    /**
-     *
-     * @returns {Promise<number>}
-     */
-    async getCounterForWork() {
-        const value = await this._getRedisValue(this._notification_service_counter_for_work_key);
-
-        if (value) {
-            return Number(value);
+            if (nearest) finalQueues.push({code, content: nearest.content});
         }
-
-        const currentValue = 0;
-
-        await this._setRedisValueWithoutParse(this._notification_service_counter_for_work_key, currentValue, 900);
-
-        return currentValue;
-    }
-
-
-    async incrementCounterForWork() {
-        await this._incrRedisValue(this._notification_service_counter_for_work_key, 1, 900);
-    }
-
-    async resetCounterForWork() {
-        await this._deleteRedisKey(this._notification_service_counter_for_work_key);
-    }
-
-    async getResetScheduledValue() {
-        const value = await this._getRedisValue(this._notification_service_reset_scheduled_key);
-        return value === "1";
-    }
-
-    async updateResetScheduledValue(status) {
-        await this._setRedisValueWithoutParse(
-            this._notification_service_reset_scheduled_key,
-            status ? "1" : "0",
-            900
-        );
+        return {finalQueues, codes: this.#setUpCodes(finalQueues)};
     }
 
     /**

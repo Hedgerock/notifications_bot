@@ -259,6 +259,7 @@
  * @property {{code: string, content: {time: string, value: string[]}}[]} queues_data
  * @property {string} redis_key
  * @property {string} queue_codes
+ * @property {string} [schedule_date] - Дата графика для новых заданий R3; старые задания могут её не иметь.
  */
 
 /**
@@ -324,4 +325,9 @@
  * @property {string} [groupId]
  * @property {QueueInstance[]} queues
  * @property {number} timeBeforeNotify
+ */
+/**
+ * @typedef {Object} NotificationSchedule
+ * @property {string} scheduleDate
+ * @property {{[code: string]: {startsAt: number, content: {time: string, value: string[]}}[]}} events
  */

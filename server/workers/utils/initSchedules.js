@@ -1,23 +1,9 @@
-import {notificationService, userService} from "../../service/index.js";
+import {userService} from "../../service/index.js";
 import {startTodoNotification} from "./startTodoNotification.js";
-import {IntervalTimeConstants, NotificationConstants} from "../../constants/index.js";
+import {NotificationConstants} from "../../constants/index.js";
 
-export async function initSchedules() {
-    const counterForWork = await notificationService.getCounterForWork();
-
-    if (counterForWork >= NotificationConstants.MAX_SCHEDULE_ATTEMPTS) {
-        const actualPauseValueInMinutes =
-            Math.floor((IntervalTimeConstants.NOTIFICATION_PAUSE_TIME_IN_MILLIS / 1000) / 60);
-        const logMessageAboutTotalNotificationAttemptExceed =
-            `Лимит на количество созданий уведомлений ` +
-            `достигнут ${counterForWork}/${NotificationConstants.MAX_SCHEDULE_ATTEMPTS}, ` +
-            `установлена пауза на ${actualPauseValueInMinutes} минут`
-
-        console.log(logMessageAboutTotalNotificationAttemptExceed);
-
-        return;
-    }
-
+/** @param {NotificationSchedule[]} schedules */
+export async function initSchedules(schedules, assertCurrent = () => {}) {
     let offset = 0;
 
     while (true) {
@@ -33,7 +19,7 @@ export async function initSchedules() {
                     notificationFor: "user",
                     queues: userQueues,
                     timeBeforeNotify: userTimeBeforeNotify,
-                })
+                }, schedules, assertCurrent)
             }
 
             const groups = await user.groups;
@@ -50,7 +36,7 @@ export async function initSchedules() {
                             notificationFor: "group",
                             queues: groupQueues ,
                             timeBeforeNotify: groupTimeBeforeNotify,
-                        })
+                        }, schedules, assertCurrent)
                     }
                 }
             }

@@ -6,7 +6,6 @@ express.json = jest.fn();
 const checkUpdates = jest.fn();
 const sessionCleanerWorker = jest.fn();
 const scheduleNotificationsWorker = jest.fn();
-const invalidateGlobalNotificationCounter = jest.fn();
 const botCallBackQueryFunction = jest.fn();
 const botDeleteMessage = jest.fn();
 const userService = {getUserById: jest.fn()};
@@ -21,7 +20,6 @@ const originalNodeEnv = process.env.NODE_ENV;
 jest.unstable_mockModule("express", () => ({default: express}));
 jest.unstable_mockModule("../../../utils/index.js", () => ({checkUpdates}));
 jest.unstable_mockModule("../../../workers/index.js", () => ({sessionCleanerWorker, scheduleNotificationsWorker}));
-jest.unstable_mockModule("../../../workers/utils/invalidateGlobalNotificationCounter.js", () => ({invalidateGlobalNotificationCounter}));
 jest.unstable_mockModule("../../../queues/notifications.js", () => ({startNotificationWorker: jest.fn()}));
 jest.unstable_mockModule("../../../routes/appRoutes.js", () => ({appRouter: {}}));
 jest.unstable_mockModule("../../../service/index.js", () => ({
@@ -41,7 +39,7 @@ beforeEach(async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
     jest.spyOn(console, "log").mockImplementation(() => {});
     for (const handler of [checkUpdates, sessionCleanerWorker, scheduleNotificationsWorker,
-        invalidateGlobalNotificationCounter, botCallBackQueryFunction, botDeleteMessage, ...Object.values(commands)]) {
+        botCallBackQueryFunction, botDeleteMessage, ...Object.values(commands)]) {
         handler.mockReset().mockResolvedValue(undefined);
     }
     userService.getUserById.mockReset().mockResolvedValue({social_media_id: "42"});
@@ -64,19 +62,17 @@ afterEach(() => {
     else process.env.NODE_ENV = originalNodeEnv;
 });
 
-test("startup registers exactly four periodic tasks and all existing Telegram commands", () => {
-    expect(jest.getTimerCount()).toBe(4);
+test("startup registers exactly three periodic tasks and all existing Telegram commands", () => {
+    expect(jest.getTimerCount()).toBe(3);
     expect(bot.onText).toHaveBeenCalledTimes(8);
     expect(bot.on).toHaveBeenCalledWith("callback_query", expect.any(Function));
     expect(checkUpdates).not.toHaveBeenCalled();
-    expect(invalidateGlobalNotificationCounter).not.toHaveBeenCalled();
 });
 
 test.each([
     ["checkUpdates", 30_000, checkUpdates],
     ["sessionCleanerWorker", 25_000, sessionCleanerWorker],
-    ["scheduleNotificationsWorker", 60_000, scheduleNotificationsWorker],
-    ["invalidateGlobalNotificationCounter", 900_000, invalidateGlobalNotificationCounter]
+    ["scheduleNotificationsWorker", 60_000, scheduleNotificationsWorker]
 ])("the registered %s timer handles failure and runs again on the next tick", async (name, period, handler) => {
     const error = new Error("temporary dependency failure");
     handler.mockRejectedValueOnce(error);
