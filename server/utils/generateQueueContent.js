@@ -1,4 +1,4 @@
-import {emojis, LightStatus} from "../constants/index.js";
+import {readQueueInterval} from "./readQueueInterval.js";
 
 /**
  *
@@ -8,43 +8,26 @@ import {emojis, LightStatus} from "../constants/index.js";
  * @returns {{time: string, value: string[]}[]}
  */
 export function generateQueueContent(queueArr, code, rows) {
-    /**
-     *
-     * @type {{time: string, value: string[]}[]}
-     */
-    const arr = [];
-
-    for (let i = 0; i < queueArr.length; i++) {
-        const [start, end] = queueArr[i];
-
-        const currentValues = rows
-            .slice(start, end + 1)
-            .map(val => ({ ...val, values: val.values.filter(el => el.content === code) }))
-            .filter(val => val.values.length);
-
-        if (currentValues.length) {
-            const currentTime =
-                `${currentValues[0].time.split("-")[0]}-` +
-                `${currentValues[currentValues.length - 1].time.split("-").slice(-1)[0]}`
-
-            const currentValue = currentValues.map(el => {
-                const time = el.time;
-                const content = el.values.map(cur => {
-                    const [_, __, status] = cur.className.split(" ");
-
-                    const currentStatus = Object.values(LightStatus).find(el => el.selector === status);
-                    return currentStatus.emoji;
-                }).join("");
-
-                return `${content} ${time}`
-            })
-
-            arr.push({
-                time: currentTime,
-                value: currentValue
-            })
+    return queueArr.map(([start, end]) => {
+        if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= rows.length) {
+            throw new RangeError(`Некорректные индексы группы очереди ${code}: ${start}-${end}`);
         }
-    }
 
-    return arr;
+        const intervals = [];
+        for (let index = start; index <= end; index++) {
+            const interval = readQueueInterval(rows[index], code);
+            const previous = intervals[intervals.length - 1];
+            if (!interval?.isOutage || (previous && interval.start !== previous.end)) {
+                throw new TypeError(`Группа очереди ${code} не является непрерывным диапазоном отключения`);
+            }
+            intervals.push(interval);
+        }
+
+        const first = intervals[0];
+        const last = intervals[intervals.length - 1];
+        return {
+            time: `${first.time.split("-")[0]}-${last.time.split("-")[1]}`,
+            value: intervals.map(interval => `${interval.emoji} ${interval.time}`)
+        };
+    });
 }

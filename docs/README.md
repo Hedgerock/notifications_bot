@@ -2,6 +2,7 @@
 
 - [Сбор графиков: контракт и проверки](scraping.md).
 - [Время и выбор интервалов](time-and-intervals.md).
+- [Группировка интервалов отключений](outage-grouping.md).
 - [Актуальность графика, очередей и веб-страницы](cache-freshness.md).
 - [Сборка контейнера и зависимости](container-build.md).
 - [Фоновые задачи и ошибки Telegram-обработчиков](background-execution.md).
@@ -15,5 +16,6 @@
   - [ADR-0005: Актуальность исходного графика и производных кешей](adr/0005-schedule-cache-freshness.md).
   - [ADR-0006: Версия pnpm и скрипты сборки зависимостей](adr/0006-pinned-package-manager-and-build-policy.md).
   - [ADR-0007: Границы ошибок фоновых задач и Telegram-обработчиков](adr/0007-background-execution-boundaries.md).
+  - [ADR-0008: Непрерывные группы отключений и неполные ячейки](adr/0008-contiguous-outage-groups.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).

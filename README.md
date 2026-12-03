@@ -121,14 +121,16 @@ SELECTOR_FOR_WAIT=.schedule-container
 SELECTOR_TO_WORK=.schedule-row
 BUTTON_FOR_TOMORROW_SCHEDULE=.tomorrow-button
 
-STATUS_ENABLE=.status-enabled
-STATUS_PROBABLY=.status-probably
-STATUS_OFF=.status-off
-STATUS_SURE_OFF=.status-sure-off
+STATUS_ENABLE=status-enabled
+STATUS_PROBABLY=status-probably
+STATUS_OFF=status-off
+STATUS_SURE_OFF=status-sure-off
 
 QUEUE_LIMIT_MAX=10
 QUEUE_LIMIT_DURATION=1000
 ```
+
+The `STATUS_*` values are individual HTML class names without a leading dot. The scraper selector settings remain CSS selectors.
 
 Never commit real tokens, passwords, or secrets.
 

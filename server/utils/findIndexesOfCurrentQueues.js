@@ -1,58 +1,36 @@
-import {LightStatus} from "../constants/index.js";
+import {readQueueInterval} from "./readQueueInterval.js";
 
 /**
- *
- * @param tempRows
- * @param {Array<string>} queuesCodes
+ * @param {Rows[]} tempRows
+ * @param {string[]} queuesCodes Сохранён для совместимости сигнатуры.
  * @param {string} currentValue
- * @returns { number[][] }
+ * @returns {number[][]} Включительные индексы непрерывных групп отключений.
  */
 export function findIndexesOfCurrentQueues(tempRows, queuesCodes, currentValue) {
-    let stop = false;
+    const groups = [];
+    let start = -1;
+    let end = -1;
+    let previousEnd = null;
 
-    /**
-     *
-     * @type {number[][]}
-     */
-    const startIndex = [];
+    const closeGroup = () => {
+        if (start >= 0) groups.push([start, end]);
+        start = -1;
+        end = -1;
+        previousEnd = null;
+    };
 
-    for (let i = 0; i < tempRows.length; i++) {
-        const isNotEnable = tempRows[i].values.some(cur => {
-            const [_, __, status] = cur.className.split(" ");
-            return cur.content === currentValue && status !== LightStatus.ENABLE.selector;
-        })
-
-        if (isNotEnable) {
-
-            if (i === tempRows.length - 1) {
-                startIndex.push([i, i]);
-                break;
-            }
-
-            for (let j = i + 1; j < tempRows.length; j++) {
-                if (j === tempRows.length - 1) {
-                    startIndex.push([i, j]);
-                    stop = true;
-                    break;
-                }
-
-                const isEnable = tempRows[j].values.some(cur => {
-                    const [_, __, status] = cur.className.split(" ");
-                    return cur.content === currentValue && status === LightStatus.ENABLE.selector;
-                })
-
-                if (isEnable) {
-                    startIndex.push([i, --j]);
-                    i = j;
-                    break;
-                }
-            }
-
-            if (stop) {
-                break;
-            }
+    tempRows.forEach((row, index) => {
+        const interval = readQueueInterval(row, currentValue);
+        if (!interval?.isOutage) {
+            closeGroup();
+            return;
         }
-    }
+        if (start >= 0 && interval.start !== previousEnd) closeGroup();
+        if (start < 0) start = index;
+        end = index;
+        previousEnd = interval.end;
+    });
 
-    return startIndex;
+    closeGroup();
+    return groups;
 }

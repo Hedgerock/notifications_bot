@@ -120,4 +120,4 @@ docker compose exec -T redis redis-cli DEL schedule:active:v1
   только средством восстановления по ADR-0002.
 
 Основание: [ADR-0007](adr/0007-background-execution-boundaries.md).
-Следующий этап — R2 из [плана стабилизации](stabilization-plan.md).
+Статус R1 и последующих этапов отражён в [плане стабилизации](stabilization-plan.md).
