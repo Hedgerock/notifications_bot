@@ -1,8 +1,8 @@
 import {notificationService, getQueue} from "../service/index.js";
 import {minutesUntil} from "../utils/index.js";
 import {getCurrentContentForSpecificQueues} from "../utils/telegramBotUtils/commands/utils/index.js";
-import {IntervalTimeConstants, NotificationConstants} from "../constants/index.js";
-import {initSchedules, invalidateGlobalNotificationCounter} from "./utils/index.js";
+import {NotificationConstants} from "../constants/index.js";
+import {initSchedules} from "./utils/index.js";
 
 export async function scheduleNotificationsWorker() {
     const queueService = getQueue();
@@ -52,5 +52,3 @@ export async function scheduleNotificationsWorker() {
 
     console.log(`Ближайшие отключения активных очередей ${keys.join(" ")} отсутствуют`)
 }
-
-setInterval(invalidateGlobalNotificationCounter, IntervalTimeConstants.NOTIFICATION_PAUSE_TIME_IN_MILLIS)

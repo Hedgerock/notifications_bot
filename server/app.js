@@ -13,12 +13,14 @@ import {
     botOnUpdateFunction
 } from "./utils/telegramBotUtils/commands/index.js";
 import {botCallBackQueryFunction} from "./utils/telegramBotUtils/callbacks/index.js";
-import {withUserCheck} from "./middleware/index.js";
+import {withTelegramErrorBoundary, withUserCheck} from "./middleware/index.js";
 import {scheduleNotificationsWorker, sessionCleanerWorker} from "./workers/index.js";
 import {startNotificationWorker} from "./queues/notifications.js";
 import {appRouter} from "./routes/appRoutes.js";
 import {getHtmlService, getQueue, getScrapper} from "./service/index.js";
 import {AppCoreConstants} from "./constants/AppCoreConstantsClass.js";
+import {createBackgroundTask} from "./utils/createBackgroundTask.js";
+import {invalidateGlobalNotificationCounter} from "./workers/utils/invalidateGlobalNotificationCounter.js";
 
 export async function startServer() {
     const server = express();
@@ -38,9 +40,10 @@ export async function startServer() {
     server.use(express.static(path.join(AppCoreConstants.ROOT_DIR, "public")))
     server.use(express.json());
 
-    setInterval(checkUpdates, IntervalTimeConstants.HTML_UPDATE_INTERVAL_IN_MILLIS);
-    setInterval(sessionCleanerWorker, IntervalTimeConstants.SESSION_CLEANER_TIME_IN_MILLIS);
-    setInterval(scheduleNotificationsWorker, IntervalTimeConstants.SCHEDULE_NOTIFICATION_TIME_IN_MILLIS);
+    setInterval(createBackgroundTask("checkUpdates", checkUpdates), IntervalTimeConstants.HTML_UPDATE_INTERVAL_IN_MILLIS);
+    setInterval(createBackgroundTask("sessionCleanerWorker", sessionCleanerWorker), IntervalTimeConstants.SESSION_CLEANER_TIME_IN_MILLIS);
+    setInterval(createBackgroundTask("scheduleNotificationsWorker", scheduleNotificationsWorker), IntervalTimeConstants.SCHEDULE_NOTIFICATION_TIME_IN_MILLIS);
+    setInterval(createBackgroundTask("invalidateGlobalNotificationCounter", invalidateGlobalNotificationCounter), IntervalTimeConstants.NOTIFICATION_PAUSE_TIME_IN_MILLIS);
     startNotificationWorker();
 
     server.use("", appRouter);
@@ -48,29 +51,16 @@ export async function startServer() {
     server.listen(AppCoreConstants.SERVER_PORT_VALUE, async() => {
         console.log(`Server running at ${process.env.PROTOCOL || "http"}://${process.env.DOMAIN}:${AppCoreConstants.SERVER_PORT_VALUE}`);
 
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/start/, botOnStartFunction);
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/status/, withUserCheck(async (msg) => {
-            await botOnStatusFunction(msg);
-        }));
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/tomorrow/, withUserCheck(async (msg) => {
-            await botOnTomorrowStatusFunction(msg);
-        }))
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/update/, withUserCheck(async(msg) => {
-            await botOnUpdateFunction(msg);
-        }));
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/subscription/, withUserCheck(async(msg) => {
-            await botOnSubscriptionFunction(msg);
-        }));
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/group_init/, withUserCheck(async(msg) => {
-            await botOnGroupInitFunction(msg);
-        }));
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/group_delete/, withUserCheck(async(msg) => {
-            await botOnGroupDeleteFunction(msg);
-        }));
-        AppCoreConstants.TELEGRAM_BOT.onText(/\/groups/, withUserCheck(async (msg) => {
-            await botOnGroupOptionsFunction(msg);
-        }));
-        AppCoreConstants.TELEGRAM_BOT.on("callback_query", botCallBackQueryFunction);
+        const bot = AppCoreConstants.TELEGRAM_BOT;
+        bot.onText(/\/start/, withTelegramErrorBoundary(botOnStartFunction, "/start"));
+        bot.onText(/\/status/, withTelegramErrorBoundary(withUserCheck(botOnStatusFunction), "/status"));
+        bot.onText(/\/tomorrow/, withTelegramErrorBoundary(withUserCheck(botOnTomorrowStatusFunction), "/tomorrow"));
+        bot.onText(/\/update/, withTelegramErrorBoundary(withUserCheck(botOnUpdateFunction), "/update"));
+        bot.onText(/\/subscription/, withTelegramErrorBoundary(withUserCheck(botOnSubscriptionFunction), "/subscription"));
+        bot.onText(/\/group_init/, withTelegramErrorBoundary(withUserCheck(botOnGroupInitFunction), "/group_init"));
+        bot.onText(/\/group_delete/, withTelegramErrorBoundary(withUserCheck(botOnGroupDeleteFunction), "/group_delete"));
+        bot.onText(/\/groups/, withTelegramErrorBoundary(withUserCheck(botOnGroupOptionsFunction), "/groups"));
+        bot.on("callback_query", withTelegramErrorBoundary(botCallBackQueryFunction, "callback_query", {isCallback: true}));
     });
 }
 
