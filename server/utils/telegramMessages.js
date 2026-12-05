@@ -1,5 +1,6 @@
 import {ScrapperWebsiteConstants} from "../constants/index.js";
 import {statusNames} from "./scheduleComparison.js";
+import {classifyTelegramError, deliveryReport} from "./telegramDelivery.js";
 
 export const TELEGRAM_TEXT_LIMIT = 4096;
 
@@ -87,9 +88,22 @@ export function buildTelegramMessages(title, blocks, {limit = TELEGRAM_TEXT_LIMI
 }
 
 export async function sendTelegramMessages(bot, chatId, messages) {
-    const sent = [];
-    for (const message of messages) {
-        sent.push(await bot.sendMessage(chatId, typeof message === "string" ? message : message.text, {parse_mode: "HTML"}));
+    const parts = [];
+    let stopped = false;
+    for (const [index, message] of messages.entries()) {
+        const part = {part: index + 1};
+        if (stopped) {
+            parts.push({...part, status: "skipped", reason: "previous_part_failed"});
+            continue;
+        }
+        try {
+            const sent = await bot.sendMessage(chatId, typeof message === "string" ? message : message.text, {parse_mode: "HTML"});
+            parts.push({...part, status: "sent", messageId: sent?.message_id ?? null});
+        } catch (error) {
+            const failure = classifyTelegramError(error);
+            parts.push({...part, status: failure.status, failure});
+            stopped = true;
+        }
     }
-    return sent;
+    return deliveryReport(chatId, parts);
 }

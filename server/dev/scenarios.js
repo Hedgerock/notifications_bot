@@ -344,6 +344,142 @@ export const scenarios = Object.freeze([
         "testName": "source errors propagate and are not replaced with a saved snapshot"
     },
     {
+        "id": "partial-group",
+        "category": "Результаты доставки",
+        "title": "Частично доставленный график",
+        "description": "Часть графика доставлена, следующая отклонена; другая группа получает график.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "a partial group delivery is reported without preventing another group"
+    },
+    {
+        "id": "unavailable-group",
+        "category": "Результаты доставки",
+        "title": "Группа недоступна",
+        "description": "Личный ответ и следующая группа не зависят от отказа первой.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "an unavailable group does not hide delivery to the personal chat and the next group"
+    },
+    {
+        "id": "unknown-group",
+        "category": "Результаты доставки",
+        "title": "Неизвестный результат группы",
+        "description": "Потеря ответа не приводит к повторной отправке графика.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "an unknown group outcome is reported without retrying its graph"
+    },
+    {
+        "id": "personal-timeout",
+        "category": "Результаты доставки",
+        "title": "Потеря личного ответа",
+        "description": "Групповой график отправляется независимо; личный график не повторяется.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "a personal timeout does not cancel independent group delivery or resend the personal graph"
+    },
+    {
+        "id": "group-rate-limit",
+        "category": "Результаты доставки",
+        "title": "Ограничение Telegram в группе",
+        "description": "retry_after сохранён; следующие группы и служебный ответ не отправляются.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "flood control stops later groups and retains retry_after without an immediate notice"
+    },
+    {
+        "id": "personal-rate-limit",
+        "category": "Результаты доставки",
+        "title": "Ограничение Telegram в личном чате",
+        "description": "После 429 отправка в группы не начинается.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "personal flood control prevents all group calls in this request"
+    },
+    {
+        "id": "group-preparation",
+        "category": "Результаты доставки",
+        "title": "График группы не подготовлен",
+        "description": "Ошибка подготовки одной группы не прерывает следующую.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "failure to prepare one group leaves the next group deliverable"
+    },
+    {
+        "id": "groups-discovery",
+        "category": "Результаты доставки",
+        "title": "Список групп недоступен",
+        "description": "Успешный личный ответ сохраняется в результате.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "failure to discover groups preserves the personal receipt and reports an unstarted fanout"
+    },
+    {
+        "id": "notice-lost",
+        "category": "Результаты доставки",
+        "title": "Потеря служебного ответа",
+        "description": "Сообщение о результате также учитывается; повторной попытки нет.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "failure of the delivery notice is recorded without another error response"
+    },
+    {
+        "id": "callback-partial",
+        "category": "Результаты доставки",
+        "title": "Частичный ответ из меню",
+        "description": "Подтверждение успеха не выдаётся после неполной отправки.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "the callback reports partial delivery instead of confirming success"
+    },
+    {
+        "id": "callback-preparation",
+        "category": "Результаты доставки",
+        "title": "Данные группы из меню недоступны",
+        "description": "Ошибка чтения очередей получает результат до отправки графика.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "the callback records failure to load group queues before any group send"
+    },
+    {
+        "id": "menu-close-failure",
+        "category": "Результаты доставки",
+        "title": "Сбой закрытия меню после доставки",
+        "description": "График и сводка сохраняют успех; новое меню не создаётся.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "a menu close failure preserves a sent schedule result"
+    },
+    {
+        "id": "menu-close-partial",
+        "category": "Результаты доставки",
+        "title": "Сбой меню после неполного графика",
+        "description": "Частичный результат графика сохраняется и описывается в сводке.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "a menu close failure preserves a partial schedule result"
+    },
+    {
+        "id": "menu-open-failure",
+        "category": "Результаты доставки",
+        "title": "Сбой повторного открытия меню",
+        "description": "Подтверждения графика и сводки не теряются.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "a menu reopen failure preserves both confirmed delivery receipts"
+    },
+    {
+        "id": "menu-close-rate-limit",
+        "category": "Результаты доставки",
+        "title": "Ограничение при закрытии меню",
+        "description": "retry_after сохранён; сводка и новое меню не отправляются.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "a rate limit during menu close preserves delivery and stops later calls"
+    },
+    {
+        "id": "menu-open-rate-limit",
+        "category": "Результаты доставки",
+        "title": "Ограничение при открытии меню",
+        "description": "График и сводка доставлены; повтор меню не создаётся.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "a rate limit during menu open preserves delivery and stops later calls"
+    },
+    {
+        "id": "callback-notice-unknown",
+        "category": "Результаты доставки",
+        "title": "Потеря сводки из меню",
+        "description": "График подтверждён; неизвестная сводка не повторяется и новое меню не открывается.",
+        "file": "tests/src/unit/statusTelegramDelivery.test.js",
+        "testName": "an unknown callback notice is not repeated and prevents reopening the menu"
+    },
+    {
         "id": "stand-overlap",
         "category": "Стенд",
         "title": "Одновременный запуск сценариев",

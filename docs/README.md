@@ -6,6 +6,7 @@
 - [Окна планирования уведомлений](notification-planning.md).
 - [Подтверждённый график и уведомления об изменениях](notification-identity.md).
 - [Сообщения Telegram: формат, части и лимит](telegram-messages.md).
+- [Результаты доставки графика](telegram-delivery.md).
 - [Локальный стенд уведомлений](dev-stand.md).
 - [Актуальность графика, очередей и веб-страницы](cache-freshness.md).
 - [Сборка контейнера и зависимости](container-build.md).
@@ -26,5 +27,7 @@
   - [ADR-0011: Изменения подтверждённого графика и сообщения до трёх очередей](adr/0011-schedule-changes-and-telegram-parts.md).
   - [ADR-0012: Компактные сообщения и локальный стенд сценариев](adr/0012-compact-messages-and-development-stand.md).
   - [ADR-0013: Резервирование оставшихся сегментов уведомления](adr/0013-remaining-change-reservations.md).
+  - [ADR-0014: Результаты доставки графика по адресатам и частям](adr/0014-command-delivery-results.md).
+  - [ADR-0015: Темы стенда и границы результатов сценария](adr/0015-stand-themes-and-result-labels.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).

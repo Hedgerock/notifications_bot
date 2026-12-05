@@ -97,11 +97,11 @@ function renderResult(result) {
     const checks = $("checks"); checks.replaceChildren();
     if (result) {
         const status = document.createElement("div"); status.className = `check${result.passed ? "" : " failed"}`;
-        const heading = document.createElement("strong"); heading.textContent = result.passed ? "✓ Проверка пройдена" : "× Обнаружено несоответствие";
-        const text = document.createElement("span"); text.textContent = `${result.assertions.length} проверок. ${messages.filter(message => message.succeeded === false).length} смоделированных отказов отправки.`;
+        const heading = document.createElement("strong"); heading.textContent = result.passed ? "✓ Сценарий пройден" : "× Сценарий не пройден";
+        const text = document.createElement("span"); text.textContent = `Выполнено тестов: ${result.assertions.length}. Смоделировано отказов отправки: ${messages.filter(message => message.succeeded === false).length}.`;
         status.append(heading, text); checks.append(status);
     } else checks.textContent = "Сценарий ещё не запускался.";
-    $("states").textContent = JSON.stringify(snapshots.map(snapshot => ({name: snapshot.name, clock: snapshot.clock, writes: snapshot.writes, pending: snapshot.pending})), null, 2);
+    $("states").textContent = JSON.stringify(snapshots.map(snapshot => ({name: snapshot.name, clock: snapshot.clock, writes: snapshot.writes, pending: snapshot.pending, delivery: snapshot.delivery})), null, 2);
     $("diagnostic").textContent = result?.diagnostic || result?.assertions.flatMap(assertion => assertion.failures ?? []).join("\n") || "Ошибок выполнения нет";
 }
 
@@ -120,7 +120,7 @@ async function start(all = false) {
             for (const result of currentJob.results) results.set(result.id, result);
             $("progress").max = currentJob.total; $("progress").value = currentJob.results.length;
             $("runStatus").textContent = currentJob.status === "complete"
-                ? `Завершено: ${currentJob.results.filter(result => result.passed).length} из ${currentJob.total} пройдено`
+                ? `Прогон завершён. Пройдено сценариев: ${currentJob.results.filter(result => result.passed).length} из ${currentJob.total}.`
                 : `${currentJob.results.length}/${currentJob.total} · ${currentJob.current}`;
             renderCatalog(); renderResult(results.get(selected)); renderRunResults();
             if (currentJob.status === "complete") break;

@@ -2,7 +2,7 @@ import {appendFile} from "node:fs/promises";
 import path from "node:path";
 
 /** Opt-in fixture capture only; normal test runs create no report files. */
-export async function recordDevScenario({name, send, redis, queued = [], variants}) {
+export async function recordDevScenario({name, send, redis, queued = [], variants, delivery}) {
     const directory = process.env.NOTIFICATIONS_STAND_REPORT;
     if (!directory || process.env.NODE_ENV !== "test") return;
     const results = send ? await Promise.allSettled(send.mock.results.map(result => result.value)) : [];
@@ -27,5 +27,5 @@ export async function recordDevScenario({name, send, redis, queued = [], variant
         const text = String(value);
         return {key, value: text.slice(0, 12000), truncated: text.length > 12000, options};
     });
-    await appendFile(path.join(directory, "snapshots.jsonl"), JSON.stringify({name, clock: new Date().toISOString(), messages, pending, writes, variants}) + "\n", "utf8");
+    await appendFile(path.join(directory, "snapshots.jsonl"), JSON.stringify({name, clock: new Date().toISOString(), messages, pending, writes, variants, delivery}) + "\n", "utf8");
 }

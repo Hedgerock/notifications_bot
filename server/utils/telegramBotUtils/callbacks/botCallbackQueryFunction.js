@@ -34,6 +34,7 @@ import {
 import {caseBackPreviousPositionFunction} from "./cases/caseBackPreviousPositionFunction.js";
 import {caseSpecificSubscriptionOption} from "./cases/caseSpecificSubscriptionOption.js";
 import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
+import {classifyTelegramError, isRateLimited} from "../../telegramDelivery.js";
 
 /**
  *
@@ -90,8 +91,17 @@ export async function botCallBackQueryFunction(query) {
             await caseTimeUpdateStatusFunction(query, data);
             break;
         case data.startsWith(CASE_SEND_GROUP_STATUS_OPTION):
-            await caseSendGroupStatusFunction(query, data);
-            break;
+            {
+                const delivery = await caseSendGroupStatusFunction(query, data);
+                if (delivery?.recipients.some(isRateLimited) || delivery?.notice && isRateLimited(delivery.notice)
+                    || [delivery?.menu?.close, delivery?.menu?.open].some(operation => operation?.failure?.category === "rate_limit")) return;
+                try {
+                    await AppCoreConstants.TELEGRAM_BOT.answerCallbackQuery(query.id);
+                } catch (error) {
+                    console.warn("Не удалось подтвердить callback группового меню", JSON.stringify({failure: classifyTelegramError(error)}));
+                }
+            }
+            return;
         default:
             throw new Error(`Case not found ${data}`)
     }

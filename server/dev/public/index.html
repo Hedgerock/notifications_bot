@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Стенд уведомлений</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/style.css">
     <script src="/app.js" defer></script>
 </head>
@@ -11,7 +12,12 @@
     <header class="topbar">
         <a class="brand" href="/">Н<span>У</span></a>
         <div><p class="eyebrow">УВЕДОМЛЕНИЯ · РАЗРАБОТКА</p><h1>Проверка сценариев</h1></div>
-        <span class="local-badge">● Только симуляция</span>
+        <div class="topbar-actions">
+            <label class="theme-picker" for="theme">Тема
+                <select id="theme"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+            </label>
+            <span class="local-badge">● Только симуляция</span>
+        </div>
     </header>
     <div class="layout" role="region" aria-label="Сценарии и результаты проверки" tabindex="0">
         <aside aria-label="Каталог сценариев">
@@ -48,7 +54,7 @@
                     </div>
                 </div>
                 <div class="details-panel">
-                    <h3>Результат проверки</h3>
+                    <h3>Результат выбранного сценария</h3>
                     <div class="details-body" role="region" aria-label="Содержимое результатов проверки" tabindex="0">
                         <div id="checks" class="checks"><p class="muted">Выберите и запустите сценарий.</p></div>
                         <details><summary>Состояния и очередь</summary><pre id="states">Нет данных</pre></details>

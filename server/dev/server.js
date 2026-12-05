@@ -56,7 +56,7 @@ export function createDevStandServer({env = process.env, run = runScenario} = {}
                 })();
                 return;
             }
-            const assets = {"/": ["index.html", "text/html"], "/app.js": ["app.js", "text/javascript"], "/style.css": ["style.css", "text/css"]};
+            const assets = {"/": ["index.html", "text/html"], "/app.js": ["app.js", "text/javascript"], "/theme.js": ["theme.js", "text/javascript"], "/style.css": ["style.css", "text/css"]};
             const asset = assets[url.pathname];
             if (req.method !== "GET" || !asset) return json(res, 404, {error: "Не найдено."});
             res.writeHead(200, {"Content-Type": `${asset[1]}; charset=utf-8`});

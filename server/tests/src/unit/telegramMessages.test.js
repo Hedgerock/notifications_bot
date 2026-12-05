@@ -32,6 +32,8 @@ test("length uses parsed text, not escaped HTML length",()=>{
 });
 test("sender awaits parts in order with HTML mode and stops after a failure",async()=>{
  const error=new Error('Telegram unavailable'),bot={sendMessage:jest.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(error)};
- await expect(sendTelegramMessages(bot,'42',['one','two','three'])).rejects.toBe(error);
+ const report=await sendTelegramMessages(bot,'42',['one','two','three']);
+ expect(report).toMatchObject({recipientId:'42',status:'unknown',sentParts:1,totalParts:3});
+ expect(report.parts.map(p=>p.status)).toEqual(['sent','unknown','skipped']);
  expect(bot.sendMessage.mock.calls).toEqual([['42','one',{parse_mode:'HTML'}],['42','two',{parse_mode:'HTML'}]]);
 });

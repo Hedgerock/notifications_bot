@@ -35,6 +35,10 @@ test("catalog and page are served locally with no arbitrary paths", async () => 
     const catalog = await call(port, "/api/scenarios");
     expect(JSON.parse(catalog.body).length).toBeGreaterThan(20);
     expect((await call(port, "/")).body).toContain("Проверка сценариев");
+    const theme = await call(port, "/theme.js");
+    expect(theme.status).toBe(200);
+    expect(theme.headers["content-type"]).toContain("text/javascript");
+    expect((await call(port, "/public/theme.js")).status).toBe(404);
     expect((await call(port, "/../package.json")).status).toBe(404);
     expect((await call(port, "/api/scenarios", {headers: {Host: `outside.example:${port}`}})).status).toBe(403);
 });
