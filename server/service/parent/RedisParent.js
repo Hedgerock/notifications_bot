@@ -23,19 +23,6 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _notification_service_user_notification_key = "notified:%s:%s";
-
-    /**
-     *
-     * @type {string}
-     * @protected
-     */
-    _notification_service_user_group_notification_key = "notified:%s:%s:%s";
-    /**
-     *
-     * @type {string}
-     * @protected
-     */
     _user_service_all_users_with_offset_and_limit_key = "all_users_offset_%s_%s"
     /**
      *

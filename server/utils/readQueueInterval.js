@@ -6,7 +6,7 @@ import {parseScheduleInterval} from "./scheduleTime.js";
  * Строка без времени и интервал нулевой длины не участвуют в группировке.
  * @param {Rows} row
  * @param {string} code
- * @returns {{start: number, end: number, time: string, emoji: string, isOutage: boolean} | null}
+ * @returns {{start: number, end: number, time: string, status: string, emoji: string, isOutage: boolean} | null}
  */
 export function readQueueInterval(row, code) {
     if (!row?.time) return null;
@@ -27,5 +27,5 @@ export function readQueueInterval(row, code) {
 
     const status = statuses[0];
     const time = row.time.split("-").map(part => part.trim()).join("-");
-    return {start, end, time, emoji: status.emoji, isOutage: status.selector !== LightStatus.ENABLE.selector};
+    return {start, end, time, status: Object.keys(LightStatus).find(key => LightStatus[key] === status), emoji: status.emoji, isOutage: status.selector !== LightStatus.ENABLE.selector};
 }

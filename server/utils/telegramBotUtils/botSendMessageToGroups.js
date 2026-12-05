@@ -1,3 +1,4 @@
+import {sendTelegramMessages} from "../telegramMessages.js";
 import {groupService} from "../../service/group/GroupService.js";
 import {getCurrentContentForSpecificQueues} from "./commands/utils/index.js";
 import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
@@ -23,15 +24,13 @@ export async function botSendMessageToGroups(userId, options = {
         for (const group of groups) {
             const groupId = group.group_id;
             const queues = await groupService.getGroupQueues(groupId);
-            const {response} = await getCurrentContentForSpecificQueues(queues, {
+            const {messages} = await getCurrentContentForSpecificQueues(queues, {
                 isTomorrowContent,
                 messageType,
                 isResponseRequired: true
             });
 
-            await AppCoreConstants.TELEGRAM_BOT.sendMessage(groupId, response, {
-                parse_mode: "HTML"
-            })
+            await sendTelegramMessages(AppCoreConstants.TELEGRAM_BOT,groupId,messages)
                 .catch(e => console.error(`Не удалось отправить сообщение в группу ${group.group_name}`, e));
         }
 

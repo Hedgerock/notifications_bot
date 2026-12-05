@@ -1,3 +1,4 @@
+import {sendTelegramMessages} from "../../../telegramMessages.js";
 import {
     UTILITY_DELIMITER_FOR_DATA,
     UTILITY_TODAY_CONTENT,
@@ -35,18 +36,16 @@ export async function caseSendGroupStatusFunction(query, data) {
     let message;
 
     try {
-        const {response} = await getCurrentContentForSpecificQueues(queues, {
+        const {messages} = await getCurrentContentForSpecificQueues(queues, {
             isTomorrowContent: isTomorrowContent,
             messageType: "info",
             isResponseRequired: true
         });
 
-        await AppCoreConstants.TELEGRAM_BOT.sendMessage(groupId, response, {
-            parse_mode: "HTML"
-        })
+        await sendTelegramMessages(AppCoreConstants.TELEGRAM_BOT,groupId,messages)
         message = `Информация о статусе на ${isTomorrowContent ? "завтра" : "сегодня"} отключений для группы ${groupTitle} была успешно отправлена`
     } catch (e) {
-        message = await AppCoreConstants.TELEGRAM_BOT.sendMessage(userId, e.message);
+        message = "Не удалось завершить отправку графика в группу.";
     } finally {
         await caseCloseOptionFunction(userId);
         await AppCoreConstants.TELEGRAM_BOT.sendMessage(userId, message);

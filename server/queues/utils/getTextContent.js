@@ -1,4 +1,5 @@
-import {buildResponseTable, modifiedQueueCodes} from "../../utils/index.js";
+import {buildResponseTable} from "../../utils/buildResponseTable.js";
+import {modifiedQueueCodes} from "../../utils/modifiedQueueCodes.js";
 import {sourceMessage} from "../../constants/index.js";
 
 /**

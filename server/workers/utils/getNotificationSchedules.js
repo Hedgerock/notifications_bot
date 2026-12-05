@@ -1,5 +1,6 @@
 import {findIndexesOfCurrentQueues} from "../../utils/findIndexesOfCurrentQueues.js";
 import {generateQueueContent} from "../../utils/generateQueueContent.js";
+import {readQueueGraph} from "../../utils/scheduleComparison.js";
 import {getNotificationStart} from "../../utils/notificationTime.js";
 
 /** @returns {NotificationSchedule[]} */
@@ -25,7 +26,8 @@ export function getNotificationSchedules(view, queues) {
                 return startsAt === null ? [] : [{startsAt, content}];
             });
         }
-        schedules.push({scheduleDate, events});
+        schedules.push({scheduleDate, events, observedAt: view.observedAt?.getTime() ?? Date.now(),
+            graphs: Object.fromEntries(codes.map(code=>[code,readQueueGraph(rows,code)]))});
     }
     return schedules;
 }

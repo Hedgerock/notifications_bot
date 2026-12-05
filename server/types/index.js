@@ -257,9 +257,12 @@
  * @property {'user' | 'group'} notification_for
  * @property {number} time_before_notify
  * @property {{code: string, content: {time: string, value: string[]}}[]} queues_data
- * @property {string} redis_key
- * @property {string} queue_codes
- * @property {string} [schedule_date] - Дата графика для новых заданий R3; старые задания могут её не иметь.
+ * @property {string} [redis_key] - Ключ одиночного задания предыдущей версии.
+ * @property {string} [queue_codes] - Подпись одиночного задания предыдущей версии.
+ * @property {string[]} [selected_codes] - Выбранные очереди для свежего контекста пакета.
+ * @property {NotificationOperation[]} [operations] - Логические операции текущего пакета.
+ * @property {string} [schedule_date] - Обязательна для отправки R4; задания без даты отклоняются.
+ * @property {string} [event_id] - Идентичность отдельного события R4.
  */
 
 /**
@@ -306,7 +309,7 @@
 
 /**
  * @typedef {Object} GeneratedQueueContent
- * @property {string} response
+ * @property {string[]} messages - Отдельные допустимые HTML-сообщения Telegram.
  * @property {{[p:string]: {time: string, value: string[]}[]}} times
  * @property {{[p: string]: number[][]}} startIndex
  */
@@ -329,5 +332,20 @@
 /**
  * @typedef {Object} NotificationSchedule
  * @property {string} scheduleDate
+ * @property {number} observedAt
+ * @property {{[code: string]: {start: number, end: number, status: string}[]}} graphs
  * @property {{[code: string]: {startsAt: number, content: {time: string, value: string[]}}[]}} events
+ */
+
+/**
+ * @typedef {Object} NotificationOperation
+ * @property {string} id
+ * @property {string} stateKey
+ * @property {'initial'|'change'} kind
+ * @property {string} code
+ * @property {string|null} beforeVersion
+ * @property {{start:number,end:number,status:string}[]} graph
+ * @property {{start:number,end:number,before:string|null,after:string|null}[]} changes
+ * @property {string[]} announcedIds
+ * @property {{time:string,value:string[]}} [content]
  */

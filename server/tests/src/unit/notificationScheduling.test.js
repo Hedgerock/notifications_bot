@@ -1,3 +1,4 @@
+import {recordDevScenario} from "../../helpers/recordDevScenario.js";
 import {afterAll, afterEach, beforeEach, expect, jest, test} from "@jest/globals";
 import {getScheduleDate} from "../../../utils/scheduleTime.js";
 
@@ -45,11 +46,15 @@ beforeEach(async () => {
     getUsers.mockReset().mockResolvedValue([user()]);
     addJob.mockReset().mockResolvedValue({});
     ({notificationService} = await import("../../../service/notification/NotificationService.js"));
-    jest.spyOn(notificationService, "isNotificationSent").mockResolvedValue(false);
+    jest.spyOn(notificationService, "getScheduleBaseline").mockResolvedValue(null);
+    jest.spyOn(notificationService, "commitScheduleBaseline").mockResolvedValue(1);
+    jest.spyOn(notificationService, "getDeliveryState").mockResolvedValue(null);
+    jest.spyOn(notificationService, "isLegacyEventSent").mockResolvedValue(false);
     ({scheduleNotificationsWorker: run} = await import("../../../workers/scheduleNotificationsWorker.js"));
     setup("2026-12-03T07:45:00Z", [row("10:00-10:30")]);
 });
-afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
+afterEach(async () => {
+    await recordDevScenario({name:expect.getState().currentTestName,queued:addJob.mock.calls}); jest.useRealTimers(); jest.restoreAllMocks(); });
 afterAll(() => {
     for (const [key, value] of Object.entries(previousEnv)) {
         if (value === undefined) delete process.env[key];
@@ -61,7 +66,8 @@ test("six successive passes all reach subscribers without a global counter", asy
     for (let i = 0; i < 6; i++) await run();
     expect(getUsers).toHaveBeenCalledTimes(6);
     expect(getScheduleView).toHaveBeenCalledTimes(6);
-    expect(addJob).toHaveBeenCalledTimes(6); // Job identity is the following R4 iteration.
+    expect(addJob).toHaveBeenCalledTimes(6);
+    expect(new Set(addJob.mock.calls.map(([, options]) => options.jobId)).size).toBe(1);
 });
 test.each([15, 30, 45, 60, 75, 90, 105, 120])("supports the configured %i-minute boundary", async lead => {
     getUsers.mockResolvedValue([user(lead)]);
@@ -99,12 +105,12 @@ test("full rows retain the original start of an ongoing contiguous outage", asyn
     setup("2026-12-03T08:15:00Z", [row("09:30-10:00"), row("10:00-10:30"), row("10:30-11:00")]);
     await run();
     expect(addJob).not.toHaveBeenCalled();
-    expect(getUsers).not.toHaveBeenCalled();
+    expect(getUsers).toHaveBeenCalledTimes(1);
 });
-test.each([{rows: []}, {rows: [row("10:00-10:30", "on")]}, {rows: [row("13:00-13:30")]}])("does not scan subscribers without an eligible event", async ({rows}) => {
+test.each([{rows: []}, {rows: [row("10:00-10:30", "on")]}, {rows: [row("13:00-13:30")]}])("still scans subscribers to detect graph cancellations", async ({rows}) => {
     setup("2026-12-03T07:45:00Z", rows);
     await run();
-    expect(getUsers).not.toHaveBeenCalled();
+    expect(getUsers).toHaveBeenCalledTimes(1);
 });
 test("uses one snapshot and independent personal/group queues, mute, and leads", async () => {
     setup("2026-12-03T21:50:00Z", [], [row("00:10-00:30", "on", "off")]);
@@ -142,14 +148,14 @@ test("the nearest eligible block is selected even if source blocks are out of or
     expect(addJob.mock.calls[0][0].currentFields.queues_data[0].content.time).toBe("10:00-10:10");
 });
 test("an existing delivery mark still suppresses enqueueing", async () => {
-    notificationService.isNotificationSent.mockResolvedValue(true);
+    notificationService.getDeliveryState.mockResolvedValue({status: "sent"});
     await run();
     expect(addJob).not.toHaveBeenCalled();
 });
 test("does not enqueue an interval that starts during the Redis lookup", async () => {
-    notificationService.isNotificationSent.mockImplementationOnce(async () => {
+    notificationService.getDeliveryState.mockImplementationOnce(async () => {
         jest.setSystemTime(new Date("2026-12-03T08:00:00Z"));
-        return false;
+        return null;
     });
     await run();
     expect(addJob).not.toHaveBeenCalled();

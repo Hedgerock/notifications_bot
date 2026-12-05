@@ -1,31 +1,16 @@
-import {format} from "../../utils/format.js";
 import {isInNotificationWindow} from "../../utils/notificationTime.js";
 import {RedisParent} from "../parent/RedisParent.js";
 import {UTILITY_DELIMITER_FOR_DATA, UTILITY_EMPTY_VALUE} from "../../dictionary/index.js";
-import {emojis} from "../../constants/index.js";
+import {emojis, NotificationConstants, LightStatus} from "../../constants/index.js";
+import {normalizeTelegramId} from "../../utils/notificationEvent.js";
+import {parseScheduleInterval} from "../../utils/scheduleTime.js";
 import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
+import {remainingMinute} from "../../utils/scheduleComparison.js";
+import {changeReservationScript,readChangeReservations,remainingChangeSignature} from "../../utils/notificationReservations.js";
 
+const legacyCompatibilityUntil = Date.now() + NotificationConstants.MAX_VALUE_OF_TIME_NOTIFICATION_IN_MINUTES * 60_000;
 
 class NotificationService extends RedisParent {
-    //TODO
-    #ttlSeconds = 360;
-
-    /**
-     *
-     * @param {'user' | 'group'} keyFor
-     * @returns { string }
-     */
-    getRawNotificationKey(keyFor) {
-        switch (keyFor) {
-            case "user":
-                return this._notification_service_user_notification_key;
-            case "group":
-                return this._notification_service_user_group_notification_key;
-            default:
-                throw new Error(`Key ${keyFor} not found`)
-        }
-    }
-
     /**
      * @template T
      * @param {NotificationFields<T>} data
@@ -36,55 +21,145 @@ class NotificationService extends RedisParent {
         return AppCoreConstants.NOTIFICATIONS.add(data, opts);
     }
 
-    /**
-     * @param {'user' | 'group'} notificationFor
-     * @param {NotificationFields} params
-     * @returns {Promise<boolean>}
-     */
-    async isNotificationSent(notificationFor, params) {
-        switch (notificationFor) {
-            case "user":
-                const {user_id: userCaseUserId, queue_codes: userCaseCodes} = params.currentFields;
-                return this.#isUserNotificationExists(userCaseUserId, userCaseCodes);
-            case "group":
-                const {user_id: groupCaseUserId, queue_codes: groupCaseCodes, group_id} = params.currentFields;
-                return this.#isGroupNotificationExists(groupCaseUserId, group_id, groupCaseCodes);
-            default:
-                throw new Error(`Notification for ${notificationFor} not found`)
+    async getScheduleBaseline(context) {
+        const raw=await this._getRedisValue(context.stateKey);
+        if(raw===null) return null;
+        const baseline=JSON.parse(raw);
+        if(baseline?.schemaVersion!==2 || !baseline.queues || Array.isArray(baseline.queues)) throw new TypeError("Invalid schedule baseline");
+        for(const entry of Object.values(baseline.queues)) {
+            if(!Array.isArray(entry.graph) && entry.graph && Object.keys(entry.graph).length===0) entry.graph=[];
+            if(!Array.isArray(entry.graph) || typeof entry.version!=="string" || !entry.version || !Number.isFinite(entry.observedAt)) throw new TypeError("Invalid queue baseline");
+            let previousEnd=-1;
+            for(const segment of entry.graph) {
+                if(!Number.isInteger(segment.start) || !Number.isInteger(segment.end) || segment.start<0 || segment.end<=segment.start || segment.start<previousEnd || !Object.hasOwn(LightStatus,segment.status)) throw new TypeError("Invalid baseline interval");
+                previousEnd=segment.end;
+            }
         }
-
+        return baseline;
     }
 
-    /**
-     * @param {string} key
-     * @param {number} ttlInMinutes
-     * @returns {Promise<void>}
-     */
-    async saveNotification(key, ttlInMinutes) {
-        await this._setRedisValueWithoutParse(key, Date.now(), ttlInMinutes * 60);
+    /** Atomically merges confirmed queues; a late older acknowledgement cannot overwrite a newer graph. */
+    async commitScheduleBaseline(context,operations=[],knownDelivered=false) {
+        const script=`-- notification-baseline-v2
+local raw=redis.call('GET',KEYS[1])
+local request=cjson.decode(ARGV[1])
+if not raw and #request.operations==0 and not request.knownDelivered then return 0 end
+local state=raw and cjson.decode(raw) or {schemaVersion=2,queues={}}
+if state.schemaVersion~=2 then return redis.error_reply('Invalid schedule baseline') end
+for code,graph in pairs(request.context.graphs) do
+ if not state.queues[code] then
+  state.queues[code]={graph=graph,version='seed-'..request.context.graphHashes[code],observedAt=request.context.observedAt,announced={}}
+ end
+end
+for _,operation in ipairs(request.operations) do
+ local current=state.queues[operation.code]
+ if current.version==operation.beforeVersion or string.sub(current.version,1,5)=='seed-' or request.context.observedAt>current.observedAt then
+  current.graph=operation.graph
+  current.version=operation.id
+  current.observedAt=request.context.observedAt
+ end
+ current.announced=current.announced or {}
+ for _,id in ipairs(operation.announcedIds) do current.announced[id]=true end
+end
+redis.call('SET',KEYS[1],cjson.encode(state))
+return 1`;
+        return AppCoreConstants.REDIS.eval(script,{keys:[context.stateKey],arguments:[JSON.stringify({context,operations,knownDelivered})]});
     }
 
-    /**
-     *
-     * @param {string} userId
-     * @param {string} codes
-     * @returns {Promise<boolean>}
-     */
-    async #isUserNotificationExists(userId, codes) {
-        const key = format(this.getRawNotificationKey("user"), userId, codes);
-        return this._isRedisKeyExists(key);
+    async getDeliveryState(event) {
+        const raw = await this._getRedisValue(event.stateKey);
+        const read = async (value,identity,skipped=0) => {
+            const state=this.#readDelivery(value,identity);
+            if(event.reservation) await this.#reserveChange(event,identity,'remember',undefined,skipped);
+            return state;
+        };
+        if (raw !== null) return read(raw,event);
+        // Preserve reservations written when change IDs still depended on the clock.
+        const previous=event.previousIdentities ?? [];
+        if (previous.length) {
+            const records=await AppCoreConstants.REDIS.mGet(previous.map(identity=>identity.stateKey));
+            for(let index=0;index<records.length;index++) {
+                if(records[index]!==null) return read(records[index],previous[index],index+1);
+            }
+        }
+        if(event.reservation) {
+            const cutoff=Math.min(1440,remainingMinute(event.reservation.scheduleDate));
+            const signature=remainingChangeSignature(event.reservation.changes,cutoff);
+            if(signature==='[]') return null;
+            const history=readChangeReservations(await this._getRedisValue(event.reservation.stateKey));
+            for(const attempt of history.attempts) {
+                if(remainingChangeSignature(attempt.changes,cutoff)!==signature) continue;
+                const original=await this._getRedisValue(attempt.stateKey);
+                if(original===null) throw new TypeError("Missing notification delivery source");
+                return this.#readDelivery(original,attempt);
+            }
+        }
+        return null;
     }
 
-    /**
-     *
-     * @param {string} userId
-     * @param { string } groupId
-     * @param {string} codes
-     * @returns {Promise<boolean>}
-     */
-    async #isGroupNotificationExists(userId, groupId, codes) {
-        const key = format(this.getRawNotificationKey("group"), userId, groupId, codes);
-        return this._isRedisKeyExists(key);
+    #readDelivery(raw,identity) {
+        const state=JSON.parse(raw);
+        if(state?.schemaVersion!==1||state.eventId!==identity.id||!["sending","sent","unknown","rejected"].includes(state.status)) {
+            throw new TypeError("Invalid notification delivery state");
+        }
+        return state;
+    }
+
+    async #reserveChange(event,source,mode,state,skipped=0) {
+        const reservation=event.reservation;
+        return AppCoreConstants.REDIS.eval(changeReservationScript,{
+            keys:[source.stateKey,reservation.stateKey,...(mode==='reserve' ? (event.previousIdentities ?? []).map(identity=>identity.stateKey) : [])],
+            arguments:[JSON.stringify({mode,eventId:source.id,changes:reservation.changes.slice(skipped),
+                cutoff:Math.min(1440,remainingMinute(reservation.scheduleDate)),record:state===undefined ? null : JSON.stringify(state)})]
+        });
+    }
+
+    #deliveryRecord(event, status, details = {}) {
+        return {schemaVersion: 1, eventId: event.id, status, updatedAt: new Date().toISOString(), ...details};
+    }
+
+    async beginDelivery(event, legacySent = false) {
+        const state = this.#deliveryRecord(event, legacySent ? "sent" : "sending",
+            legacySent ? {source: "legacy"} : {});
+        if(event.reservation) return await this.#reserveChange(event,event,'reserve',state)===1;
+        return await AppCoreConstants.REDIS.set(event.stateKey, JSON.stringify(state), {NX: true}) === "OK";
+    }
+
+    async finishDelivery(event, status, details = {}) {
+        if (!["sent", "unknown", "rejected"].includes(status)) throw new TypeError("Invalid delivery outcome");
+        const state = this.#deliveryRecord(event, status, details);
+        const result = await AppCoreConstants.REDIS.set(event.stateKey, JSON.stringify(state), {XX: true});
+        if (result !== "OK") throw new Error("Delivery reservation disappeared");
+    }
+
+    /** Compatibility with unexpired R3 marks, including combined queue selections. */
+    async isLegacyEventSent(event) {
+        if (Date.now() >= legacyCompatibilityUntil) return false;
+        const pattern = event.recipientType === "group"
+            ? `notified:*:${event.recipientId}:*` : `notified:${event.recipientId}:*`;
+        for await (const batch of AppCoreConstants.REDIS.scanIterator({MATCH: pattern, COUNT: 100})) {
+            for (const key of Array.isArray(batch) ? batch : [batch]) {
+                const match = /^notified:(-?\d+):(?:(-?\d+):)?(.+)$/.exec(key);
+                if (!match) continue;
+                const [, userId, groupId, codes] = match;
+                if (event.recipientType === "user" && (groupId || normalizeTelegramId(userId) !== event.recipientId)) continue;
+                if (event.recipientType === "group" && (!groupId || normalizeTelegramId(groupId) !== event.recipientId)) continue;
+                const containsEvent = codes.split(UTILITY_EMPTY_VALUE).some(token => {
+                    const [code, ...ranges] = token.split(UTILITY_DELIMITER_FOR_DATA);
+                    return code === event.queueCode && ranges.some(range => {
+                        const interval = parseScheduleInterval(range);
+                        return interval.start === event.start && interval.end === event.end;
+                    });
+                });
+                if (!containsEvent) continue;
+                const raw = await this._getRedisValue(key);
+                if (raw === null) continue;
+                const sentAt = Number(raw);
+                if (!Number.isFinite(sentAt) || sentAt <= 0) throw new TypeError("Invalid legacy delivery timestamp");
+                if (Math.abs(event.startsAt - sentAt) <= NotificationConstants.MAX_VALUE_OF_TIME_NOTIFICATION_IN_MINUTES * 60_000) return true;
+            }
+        }
+        return false;
     }
 
     /**

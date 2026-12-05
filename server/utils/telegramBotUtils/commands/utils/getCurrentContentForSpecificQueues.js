@@ -1,52 +1,21 @@
-import {getGoodMessage} from "../../../getGoodMessage.js";
 import {getTimes} from "./getTimes.js";
-import {notificationService, getQueue} from "../../../../service/index.js";
-import {buildResponseTable} from "../../../buildResponseTable.js";
-import {modifiedMultipleCodes} from "../../../modifiedQueueCodes.js";
-import {sourceMessage} from "../../../../constants/index.js";
+import {getQueue} from "../../../../service/index.js";
+import {readQueueGraph,scheduleLine} from "../../../scheduleComparison.js";
+import {getScheduleDate} from "../../../scheduleTime.js";
+import {buildTelegramMessages} from "../../../telegramMessages.js";
 
-/**
- *
- * @param {QueueInstance[]} targetQueues
- * @param {SpecificQeueuesOptions} options
- * @returns {Promise<GeneratedQueueContent | Omit<GeneratedQueueContent, "response">>}
-**/
-export async function getCurrentContentForSpecificQueues(
-    targetQueues, options = {
-        isTomorrowContent: false,
-        messageType: "info",
-        isResponseRequired: true
-    }) {
-    const queueService = getQueue();
-    const {isTomorrowContent, isResponseRequired} = options
-    const {startIndex, actualQueuesKeys, actualSelectedRows} =
-        await queueService.getInvolvedQueues(isTomorrowContent);
-
-    const times = getTimes(startIndex, actualQueuesKeys, actualSelectedRows);
-
-    if (!isResponseRequired) {
-        return {times, startIndex}
-    }
-
-    const actualQueues = targetQueues.filter(val => Object.keys(times).includes(val.code))
-
-    let response;
-
-    if (!actualQueues.length) {
-        response = getGoodMessage(targetQueues);
-    } else {
-        const {codes, finalQueues} = notificationService.getAllQueuesForWorkAndCodes(actualQueues, times);
-        const htmlQueues = buildResponseTable(finalQueues, 2, false);
-        const queueCodes = modifiedMultipleCodes(codes);
-
-        response = `На данный момент предусмотрены отключения света для очередей:` +
-        `\n\n${queueCodes}\n\nбудут действовать следующие графики отключений:\n${htmlQueues}\n${sourceMessage}`;
-
-        // response = generateResponseStatus(actualQueuesKeys, times, {
-        //     isTomorrowContent: false,
-        //     messageType: "info"
-        // });
-    }
-
-    return { response, times, startIndex, actualQueuesKeys: Object.keys(times) }
+export async function getCurrentContentForSpecificQueues(targetQueues, options={isTomorrowContent:false,isResponseRequired:true,messageType:"info"}) {
+    const {isTomorrowContent=false,isResponseRequired=true}=options;
+    if(isResponseRequired && !targetQueues.length) return {
+        messages:["Очереди не выбраны. Выберите очереди для получения графика."],
+        times:{},startIndex:{},actualQueuesKeys:[]
+    };
+    const {startIndex,actualQueuesKeys,actualSelectedRows}=await getQueue().getInvolvedQueues(isTomorrowContent);
+    const times=getTimes(startIndex,actualQueuesKeys,actualSelectedRows);
+    if(!isResponseRequired) return {times,startIndex};
+    const blocks=targetQueues.map(queue=>({code:queue.code,lines:readQueueGraph(actualSelectedRows,queue.code)
+        .map(scheduleLine)}));
+    const date = getScheduleDate(new Date(), isTomorrowContent ? 1 : 0).split("-").reverse().join(".");
+    const messages=buildTelegramMessages(`${isTomorrowContent ? "Завтра" : "Сегодня"} · ${date}`,blocks).map(part=>part.text);
+    return {messages,times,startIndex,actualQueuesKeys:Object.keys(times)};
 }

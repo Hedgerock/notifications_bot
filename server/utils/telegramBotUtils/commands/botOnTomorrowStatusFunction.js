@@ -1,3 +1,4 @@
+import {sendTelegramMessages} from "../../telegramMessages.js";
 import {botValidateCurrentSession} from "../botValidateCurrentSession.js";
 import {userService} from "../../../service/index.js";
 import {botOnUpdateFunction} from "./botOnUpdateFunction.js";
@@ -21,12 +22,12 @@ export async function botOnTomorrowStatusFunction(msg) {
     }
 
     try {
-        const {response} = await getCurrentContentForSpecificQueues(userQueues, {
+        const {messages} = await getCurrentContentForSpecificQueues(userQueues, {
             isTomorrowContent: true,
             messageType: "info",
             isResponseRequired: true
         });
-        await AppCoreConstants.TELEGRAM_BOT.sendMessage(userId, response)
+        await sendTelegramMessages(AppCoreConstants.TELEGRAM_BOT,userId,messages)
 
         await botSendMessageToGroups(userId, {
             isTomorrowContent: true,
