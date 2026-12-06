@@ -7,10 +7,32 @@ import {parseScheduleInterval} from "../../utils/scheduleTime.js";
 import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
 import {remainingMinute} from "../../utils/scheduleComparison.js";
 import {changeReservationScript,readChangeReservations,remainingChangeSignature} from "../../utils/notificationReservations.js";
+import {notificationTargetRepository} from "./repository/NotificationTargetRepository.js";
 
 const legacyCompatibilityUntil = Date.now() + NotificationConstants.MAX_VALUE_OF_TIME_NOTIFICATION_IN_MINUTES * 60_000;
 
 class NotificationService extends RedisParent {
+    async getCurrentRecipient(fields) {
+        const type = fields.notification_for;
+        if (!["user", "group"].includes(type)) throw new TypeError("Invalid notification target");
+        const id = normalizeTelegramId(type === "group" ? fields.group_id : fields.user_id);
+        const target = await (type === "group" ? notificationTargetRepository.getGroup(id) : notificationTargetRepository.getUser(id));
+        if (!target || target.is_subscriber !== true || target.is_muted === true) return null;
+        const userId = type === "group" ? normalizeTelegramId(target.user_id) : id;
+        if (type === "group") {
+            const linked = await notificationTargetRepository.getLinkedSubscription(userId);
+            if (linked?.is_subscriber !== true) return null;
+        }
+        const queues = type === "group" ? target.groupQueues : target.queues;
+        const lead = target.time?.time_value_minutes;
+        if (!Array.isArray(queues) || !Number.isFinite(lead) || lead <= 0 ||
+            queues.some(queue => typeof queue.code !== "string" || !/^\d+\.\d+$/.test(queue.code))) {
+            throw new TypeError("Invalid current notification settings");
+        }
+        return {notificationFor: type, userId, ...(type === "group" ? {groupId: id} : {}),
+            queues: [...new Set(queues.map(queue => queue.code))].sort().map(code => ({code})), timeBeforeNotify: lead};
+    }
+
     /**
      * @template T
      * @param {NotificationFields<T>} data

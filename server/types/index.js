@@ -259,7 +259,7 @@
  * @property {{code: string, content: {time: string, value: string[]}}[]} queues_data
  * @property {string} [redis_key] - Ключ одиночного задания предыдущей версии.
  * @property {string} [queue_codes] - Подпись одиночного задания предыдущей версии.
- * @property {string[]} [selected_codes] - Выбранные очереди для свежего контекста пакета.
+ * @property {string[]} [selected_codes] - Выбор при постановке; перед доставкой читается текущая настройка из БД.
  * @property {NotificationOperation[]} [operations] - Логические операции текущего пакета.
  * @property {string} [schedule_date] - Обязательна для отправки R4; задания без даты отклоняются.
  * @property {string} [event_id] - Идентичность отдельного события R4.

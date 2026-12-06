@@ -174,6 +174,7 @@ class UserService extends WithUserInvalidation(RedisParent) {
 
         const key = this.#getRedisKeyForQueue(userId);
         await this._deleteRedisKey(key);
+        await this._invalidateUsers();
     }
 
     /**

@@ -5,6 +5,7 @@
 - [Группировка интервалов отключений](outage-grouping.md).
 - [Окна планирования уведомлений](notification-planning.md).
 - [Подтверждённый график и уведомления об изменениях](notification-identity.md).
+- [Допуск ожидающего уведомления](notification-admission.md).
 - [Сообщения Telegram: формат, части и лимит](telegram-messages.md).
 - [Результаты доставки графика](telegram-delivery.md).
 - [Локальный стенд уведомлений](dev-stand.md).
@@ -29,5 +30,6 @@
   - [ADR-0013: Резервирование оставшихся сегментов уведомления](adr/0013-remaining-change-reservations.md).
   - [ADR-0014: Результаты доставки графика по адресатам и частям](adr/0014-command-delivery-results.md).
   - [ADR-0015: Темы стенда и границы результатов сценария](adr/0015-stand-themes-and-result-labels.md).
+  - [ADR-0016: Допуск ожидающего уведомления по текущим настройкам и времени](adr/0016-queued-notification-admission.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).

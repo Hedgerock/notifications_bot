@@ -16,16 +16,14 @@ export function startNotificationWorker() {
 
             switch (notificationsAbout) {
                 case "activeQueues":
-                    await caseActiveQueuesFunction(job);
-                    break;
+                    return caseActiveQueuesFunction(job);
                 case "appState":
-                    await caseAppStateFunction(job);
-                    break;
+                    return caseAppStateFunction(job);
                 default:
                     throw new Error(`Уведомление для ${notificationsAbout} не найдено`)
             }
         });
 
-    AppCoreConstants.NOTIFICATIONS.on("completed", job => console.log("Job completed:", job.id));
+    AppCoreConstants.NOTIFICATIONS.on("completed", (job, result) => console.log("Job completed:", job.id, result));
     AppCoreConstants.NOTIFICATIONS.on("failed", (job, err) => console.error("Job failed:", job.id, err));
 }

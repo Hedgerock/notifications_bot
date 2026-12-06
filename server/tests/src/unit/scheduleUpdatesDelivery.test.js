@@ -36,6 +36,8 @@ beforeEach(async()=>{
     redis=createRedisMock();jobs=new Map();send=jest.fn().mockResolvedValue({message_id:1});assertCurrent=jest.fn();
     add=jest.fn(async(data,opts)=>{if(!jobs.has(opts.jobId))jobs.set(opts.jobId,{id:opts.jobId,data,opts});return jobs.get(opts.jobId);});
     ({notificationService:service}=await import('../../../service/notification/NotificationService.js'));
+    jest.spyOn(service,'getCurrentRecipient').mockImplementation(async fields=>({notificationFor:fields.notification_for,
+        userId:fields.user_id,groupId:fields.group_id,queues:codes,timeBeforeNotify:fields.time_before_notify}));
     ({startTodoNotification:plan}=await import('../../../workers/utils/startTodoNotification.js'));
     ({caseScheduleNotificationBatch:handle}=await import('../../../queues/cases/caseScheduleNotificationBatch.js'));
     ({getNotificationSchedules:getSchedules}=await import('../../../workers/utils/getNotificationSchedules.js'));

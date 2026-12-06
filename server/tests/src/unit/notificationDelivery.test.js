@@ -42,6 +42,8 @@ beforeEach(async () => {
         return jobs.get(opts.jobId);
     });
     ({notificationService} = await import("../../../service/notification/NotificationService.js"));
+    jest.spyOn(notificationService,"getCurrentRecipient").mockImplementation(async fields=>({notificationFor:fields.notification_for,
+        userId:fields.user_id,groupId:fields.group_id,queues:fields.queues_data.map(q=>({code:q.code})),timeBeforeNotify:30}));
     ({caseActiveQueuesFunction: handle} = await import("../../../queues/cases/caseActiveQueuesFunction.js"));
     ({startTodoNotification: plan} = await import("../../../workers/utils/startTodoNotification.js"));
 });

@@ -480,6 +480,118 @@ export const scenarios = Object.freeze([
         "testName": "an unknown callback notice is not repeated and prevents reopening the menu"
     },
     {
+        "id": "queued-mute",
+        "category": "Актуальность задания",
+        "title": "Mute после постановки",
+        "description": "Текущая настройка отменяет ожидающее напоминание без резервирования.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a queued personal reminder skips a muted recipient without reserving delivery"
+    },
+    {
+        "id": "queued-unsubscribe",
+        "category": "Актуальность задания",
+        "title": "Отписка после постановки",
+        "description": "Отключённая подписка проверяется в PostgreSQL перед доставкой.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a queued personal reminder skips a unsubscribed recipient without reserving delivery"
+    },
+    {
+        "id": "queued-resume",
+        "category": "Актуальность задания",
+        "title": "Включение подписки в открытом окне",
+        "description": "Пропущенное до резервирования событие остаётся доступным.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "restoring a subscription inside the window leaves the skipped event deliverable"
+    },
+    {
+        "id": "queued-selection",
+        "category": "Актуальность задания",
+        "title": "Очереди изменены во время ожидания",
+        "description": "Из старого пакета отправляются только сохранившиеся в текущем выборе очереди.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "only queues still selected at processing are included in an old batch"
+    },
+    {
+        "id": "queued-lead",
+        "category": "Актуальность задания",
+        "title": "Новое время напоминания",
+        "description": "Сокращённое окно откладывает событие до нового допустимого момента.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "the current lead can postpone a queued reminder until its new window opens"
+    },
+    {
+        "id": "queued-settings-race",
+        "category": "Актуальность задания",
+        "title": "Mute во время чтения Redis",
+        "description": "Последняя проверка настроек выполняется до резервирования.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a mute change during Redis reads is checked again before reservation"
+    },
+    {
+        "id": "queued-group-settings",
+        "category": "Актуальность задания",
+        "title": "Текущие настройки группы",
+        "description": "Личный mute не наследуется группой; используется текущая привязка.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a group uses its current link and settings without inheriting personal mute"
+    },
+    {
+        "id": "queued-parent-unsubscribe",
+        "category": "Актуальность задания",
+        "title": "Отключение связанной подписки",
+        "description": "Применяются те же условия участия группы, что и у планировщика.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "an unsubscribed linked account blocks its queued group reminder"
+    },
+    {
+        "id": "queued-settings-error",
+        "category": "Актуальность задания",
+        "title": "Ошибка чтения настроек",
+        "description": "Ожидаемая ошибка передаётся выше; старые поля задания не разрешают отправку.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a database settings error fails closed instead of using job settings"
+    },
+    {
+        "id": "queued-read-expiry",
+        "category": "Актуальность задания",
+        "title": "Окно истекло во время чтения",
+        "description": "Проверка времени после Redis не создаёт отметку доставки.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a reminder that expires during a Redis read is not reserved or sent"
+    },
+    {
+        "id": "queued-reserve-expiry",
+        "category": "Актуальность задания",
+        "title": "Окно истекло при резервировании",
+        "description": "Telegram не вызывается; сохранён известный отказ до внешней попытки.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a reminder that expires during reservation is recorded as unsent preflight work"
+    },
+    {
+        "id": "queued-partial-expiry",
+        "category": "Актуальность задания",
+        "title": "Одна очередь пакета просрочена",
+        "description": "Другая очередь остаётся допустимой и получает напоминание.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "expiration of one reserved queue does not discard another valid queue in the batch"
+    },
+    {
+        "id": "queued-change-tail",
+        "category": "Актуальность задания",
+        "title": "Изменение осталось актуальным частично",
+        "description": "После Redis отображаются только ещё не завершившиеся сегменты.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a reserved change renders only the segments still remaining after Redis waits"
+    },
+    {
+        "id": "queued-change-expired",
+        "category": "Актуальность задания",
+        "title": "Изменение полностью истекло",
+        "description": "Прошедшие изменения не отправляются и не подтверждают график.",
+        "file": "tests/src/unit/notificationJobValidity.test.js",
+        "testName": "a fully expired change is not sent and does not advance its confirmed graph"
+    },
+    {
         "id": "stand-overlap",
         "category": "Стенд",
         "title": "Одновременный запуск сценариев",
