@@ -1,17 +1,18 @@
+import jwt from "jsonwebtoken";
+
 import {
     clients,
     IntervalTimeConstants,
     JwtExpirationTimes,
     ResponseStatus,
-    UserRoles
+    UserRoles,
 } from "../constants/index.js";
-import jwt from "jsonwebtoken";
-import {sessionCleanerWorker} from "../workers/index.js";
-import {getHtmlService} from "../service/index.js";
-import {initFinalHtml} from "../utils/htmlUtils/index.js";
-import {appStatusNotificationWorker} from "../workers/appStatusNotificationWorker.js";
-import {AppCoreConstants} from "../constants/AppCoreConstantsClass.js";
-import {writeScheduleEvent} from "../utils/scheduleEvents.js";
+import { sessionCleanerWorker } from "../workers/index.js";
+import { getHtmlService } from "../service/index.js";
+import { initFinalHtml } from "../utils/htmlUtils/index.js";
+import { appStatusNotificationWorker } from "../workers/appStatusNotificationWorker.js";
+import { AppCoreConstants } from "../constants/AppCoreConstantsClass.js";
+import { writeScheduleEvent } from "../utils/scheduleEvents.js";
 
 /**
  *
@@ -20,7 +21,7 @@ import {writeScheduleEvent} from "../utils/scheduleEvents.js";
  * @returns {ExpressResponse}
  */
 export function login(req, res) {
-    const {username, password} = /** @type {AuthFields} */ req.body;
+    const { username, password } = /** @type {AuthFields} */ req.body;
 
     const isAdmin =
         username === AppCoreConstants.ADMIN_USER &&
@@ -31,23 +32,29 @@ export function login(req, res) {
          * @type {JwtTokenFields}
          */
         const jwtContent = {
-            role: UserRoles.ADMIN
-        }
+            role: UserRoles.ADMIN,
+        };
 
         /**
          *
          * @type {JwtPropertyFields}
          */
         const jwtProperties = {
-            expiresIn: JwtExpirationTimes["1_HOUR"]
-        }
+            expiresIn: JwtExpirationTimes["1_HOUR"],
+        };
 
-        const token = jwt.sign(jwtContent, AppCoreConstants.JWT_SECRET, jwtProperties)
+        const token = jwt.sign(
+            jwtContent,
+            AppCoreConstants.JWT_SECRET,
+            jwtProperties,
+        );
 
-        return res.json({ token })
+        return res.json({ token });
     }
 
-    res.status(ResponseStatus.UNAUTHORIZED).json({ message: "Неверный логин или пароль" })
+    res.status(ResponseStatus.UNAUTHORIZED).json({
+        message: "Неверный логин или пароль",
+    });
 }
 
 /**
@@ -59,22 +66,23 @@ export function login(req, res) {
 export async function shutdown(req, res) {
     try {
         await sessionCleanerWorker({
-            isShutdownOption: true
-        })
-        await appStatusNotificationWorker("off")
+            isShutdownOption: true,
+        });
+        await appStatusNotificationWorker("off");
 
         await AppCoreConstants.NOTIFICATIONS.whenCurrentJobsFinished();
         await AppCoreConstants.REDIS.quit();
         await AppCoreConstants.NOTIFICATIONS.close();
 
         res.json({
-            message: "Произошла инициализация отключения системы. Все активные сессии инвалидированы"
-        })
+            message:
+                "Произошла инициализация отключения системы. Все активные сессии инвалидированы",
+        });
     } catch (e) {
         res.status(ResponseStatus.INTERNAL_ERROR).json({
             message: "Произошла ошибка при остановки сервера",
-            error: e.message
-        })
+            error: e.message,
+        });
     }
 }
 
@@ -85,20 +93,18 @@ export async function shutdown(req, res) {
  * @returns {Promise<ExpressResponse>}
  */
 export async function turnUp(req, res) {
-    setTimeout(() => {
-
-    }, IntervalTimeConstants.TIME_BEFORE_TURN_UP_IN_MILLIS)
+    setTimeout(() => {}, IntervalTimeConstants.TIME_BEFORE_TURN_UP_IN_MILLIS);
 
     try {
         await appStatusNotificationWorker("on");
         res.json({
-            message: "Произошел процесс включения сервера"
-        })
+            message: "Произошел процесс включения сервера",
+        });
     } catch (e) {
         res.status(ResponseStatus.INTERNAL_ERROR).json({
             message: "Произошла ошибка при запуске сервера",
-            error: e.message
-        })
+            error: e.message,
+        });
     }
 }
 
@@ -112,10 +118,13 @@ export async function mainRootFunction(req, res) {
     try {
         const htmlService = getHtmlService();
         const view = await htmlService.getHtmlView();
+
         res.send(initFinalHtml(view.html, view.dayInfo));
     } catch (e) {
         console.error(e);
-        res.status(ResponseStatus.INTERNAL_ERROR).send("Ошибка при получении данных")
+        res.status(ResponseStatus.INTERNAL_ERROR).send(
+            "Ошибка при получении данных",
+        );
     }
 }
 
@@ -132,6 +141,7 @@ export async function eventsRootFunction(req, res) {
     res.flushHeaders?.();
 
     let closed = false;
+
     clients.push(res);
     req.on("close", () => {
         closed = true;
@@ -140,13 +150,27 @@ export async function eventsRootFunction(req, res) {
         if (idx !== -1) {
             clients.splice(idx, 1);
         }
-    })
+    });
 
     try {
         const view = await getHtmlService().getHtmlView();
-        if (!closed) writeScheduleEvent(res, {available: true, html: view.html, heading: view.heading, dateKey: view.dateKey});
+
+        if (!closed) {
+            writeScheduleEvent(res, {
+                available: true,
+                html: view.html,
+                heading: view.heading,
+                dateKey: view.dateKey,
+            });
+        }
     } catch (error) {
         console.error("Не удалось получить начальное состояние графика", error);
-        if (!closed) writeScheduleEvent(res, {available: false, message: "Актуальный график временно недоступен."});
+
+        if (!closed) {
+            writeScheduleEvent(res, {
+                available: false,
+                message: "Актуальный график временно недоступен.",
+            });
+        }
     }
 }

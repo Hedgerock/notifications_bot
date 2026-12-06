@@ -1,5 +1,5 @@
-import {prepareObjectToUse} from "../../../prepareObjectToUse.js";
-import {generateQueueContent} from "../../../generateQueueContent.js";
+import { prepareObjectToUse } from "../../../prepareObjectToUse.js";
+import { generateQueueContent } from "../../../generateQueueContent.js";
 
 /**
  * @param {string[]} actualQueuesKeys
@@ -10,22 +10,26 @@ import {generateQueueContent} from "../../../generateQueueContent.js";
 export function getTimes(startIndex, actualQueuesKeys, actualSelectedRows) {
     const times = prepareObjectToUse(actualQueuesKeys);
 
-    actualQueuesKeys.forEach(code => {
+    actualQueuesKeys.forEach((code) => {
         const queueArr = startIndex[code];
 
         if (!queueArr) {
             return;
         }
 
-        const content = generateQueueContent(queueArr, code, actualSelectedRows);
+        const content = generateQueueContent(
+            queueArr,
+            code,
+            actualSelectedRows,
+        );
 
         if (content.length) {
             times[code] = content;
         } else {
             delete times[code];
         }
-    })
+    });
 
     //TODO return times | tempVals for tests;
-    return times
+    return times;
 }

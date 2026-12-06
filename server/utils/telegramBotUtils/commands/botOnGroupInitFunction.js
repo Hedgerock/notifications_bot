@@ -1,6 +1,6 @@
-import {groupService} from "../../../service/group/GroupService.js";
-import {userService} from "../../../service/index.js";
-import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
+import { groupService } from "../../../service/group/GroupService.js";
+import { userService } from "../../../service/index.js";
+import { AppCoreConstants } from "../../../constants/AppCoreConstantsClass.js";
 
 /**
  *
@@ -15,7 +15,11 @@ export async function botOnGroupInitFunction(msg) {
     const group = await groupService.getGroupById(chatId);
 
     if (group) {
-        await AppCoreConstants.TELEGRAM_BOT.sendMessage(userId, "Данная группа уже была привязана");
+        await AppCoreConstants.TELEGRAM_BOT.sendMessage(
+            userId,
+            "Данная группа уже была привязана",
+        );
+
         return;
     }
 
@@ -27,14 +31,20 @@ export async function botOnGroupInitFunction(msg) {
             time_until_notification_id: time.id,
             group_id: chatId,
             group_name: title,
-            user_id: userId
-        })
+            user_id: userId,
+        });
 
         if (currentGroup) {
-            await AppCoreConstants.TELEGRAM_BOT.sendMessage(userId, `Группа ${title} была успешно добавлена к рассылке`)
+            await AppCoreConstants.TELEGRAM_BOT.sendMessage(
+                userId,
+                `Группа ${title} была успешно добавлена к рассылке`,
+            );
         }
     } catch (e) {
         console.error(e);
-        await AppCoreConstants.TELEGRAM_BOT.sendMessage(userId,`Произошла ошибка сохранения группы ${title}`)
+        await AppCoreConstants.TELEGRAM_BOT.sendMessage(
+            userId,
+            `Произошла ошибка сохранения группы ${title}`,
+        );
     }
 }

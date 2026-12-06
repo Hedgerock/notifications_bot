@@ -1,5 +1,8 @@
-import {NAVIGATION_KEY_GROUP_OPERATIONS, UTILITY_DELIMITER_FOR_DATA} from "../../../../dictionary/index.js";
-import {caseUpdateCurrentGroupQueuesFunction} from "./subcases/index.js";
+import {
+    NAVIGATION_KEY_GROUP_OPERATIONS,
+    UTILITY_DELIMITER_FOR_DATA,
+} from "../../../../dictionary/index.js";
+import { caseUpdateCurrentGroupQueuesFunction } from "./subcases/index.js";
 
 /**
  *
@@ -12,10 +15,10 @@ export async function caseSpecificUpdateOptionFunction(query, data) {
 
     switch (key) {
         case NAVIGATION_KEY_GROUP_OPERATIONS:
-            await caseUpdateCurrentGroupQueuesFunction(query, title, groupId)
+            await caseUpdateCurrentGroupQueuesFunction(query, title, groupId);
             break;
 
         default:
-            throw new Error(`Key ${key} not found`)
+            throw new Error(`Key ${key} not found`);
     }
 }

@@ -1,0 +1,11 @@
+# Formatter-managed files use LF on every platform.
+server/**/*.js text eol=lf
+server/**/*.json text eol=lf
+server/**/*.css text eol=lf
+server/**/*.html text eol=lf
+server/**/*.yaml text eol=lf
+server/**/*.yml text eol=lf
+server/**/*.lua text eol=lf
+server/.prettierignore text eol=lf
+.editorconfig text eol=lf
+.gitattributes text eol=lf

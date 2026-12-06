@@ -1,25 +1,32 @@
-import {userService} from "../../service/index.js";
-import {startTodoNotification} from "./startTodoNotification.js";
-import {NotificationConstants} from "../../constants/index.js";
+import { userService } from "../../service/index.js";
+import { startTodoNotification } from "./startTodoNotification.js";
+import { NotificationConstants } from "../../constants/index.js";
 
 /** @param {NotificationSchedule[]} schedules */
 export async function initSchedules(schedules, assertCurrent = () => {}) {
     let offset = 0;
 
     while (true) {
-        const users = await userService.getAllSubscribedUsers(offset, NotificationConstants.USER_BATCH_SIZE);
+        const users = await userService.getAllSubscribedUsers(
+            offset,
+            NotificationConstants.USER_BATCH_SIZE,
+        );
 
         for (const user of users) {
             const userTimeBeforeNotify = user.time.time_value_minutes;
             const userQueues = await user.queues;
 
             if (!user.is_muted) {
-                await startTodoNotification({
-                    userId: user.social_media_id,
-                    notificationFor: "user",
-                    queues: userQueues,
-                    timeBeforeNotify: userTimeBeforeNotify,
-                }, schedules, assertCurrent)
+                await startTodoNotification(
+                    {
+                        userId: user.social_media_id,
+                        notificationFor: "user",
+                        queues: userQueues,
+                        timeBeforeNotify: userTimeBeforeNotify,
+                    },
+                    schedules,
+                    assertCurrent,
+                );
             }
 
             const groups = await user.groups;
@@ -30,13 +37,17 @@ export async function initSchedules(schedules, assertCurrent = () => {}) {
                     const groupQueues = group.groupQueues;
 
                     if (!group.is_muted) {
-                        await startTodoNotification({
-                            userId: user.social_media_id,
-                            groupId: group.group_id,
-                            notificationFor: "group",
-                            queues: groupQueues ,
-                            timeBeforeNotify: groupTimeBeforeNotify,
-                        }, schedules, assertCurrent)
+                        await startTodoNotification(
+                            {
+                                userId: user.social_media_id,
+                                groupId: group.group_id,
+                                notificationFor: "group",
+                                queues: groupQueues,
+                                timeBeforeNotify: groupTimeBeforeNotify,
+                            },
+                            schedules,
+                            assertCurrent,
+                        );
                     }
                 }
             }
@@ -46,6 +57,6 @@ export async function initSchedules(schedules, assertCurrent = () => {}) {
             break;
         }
 
-        offset += NotificationConstants.USER_BATCH_SIZE
+        offset += NotificationConstants.USER_BATCH_SIZE;
     }
 }

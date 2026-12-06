@@ -1,6 +1,6 @@
-import {buildTable} from "../../utils/htmlUtils/index.js";
-import {getScrapper} from "../scrapper/ScrapperService.js";
-import {getDayInfo} from "../../utils/getDayInfo.js";
+import { buildTable } from "../../utils/htmlUtils/index.js";
+import { getScrapper } from "../scrapper/ScrapperService.js";
+import { getDayInfo } from "../../utils/getDayInfo.js";
 
 /**
  * @implements Startable
@@ -11,21 +11,36 @@ class HtmlService {
 
     async init() {
         const view = await this.getHtmlView();
-        this.#lastBroadcast = {html: view.html, dateKey: view.dateKey};
+
+        this.#lastBroadcast = { html: view.html, dateKey: view.dateKey };
     }
 
     async getHtmlView() {
         const scrapperService = getScrapper();
         const view = await scrapperService.getScheduleView();
-        const token = JSON.stringify([view.revision, view.dateKey, view.activeIndex]);
+        const token = JSON.stringify([
+            view.revision,
+            view.dateKey,
+            view.activeIndex,
+        ]);
+
         if (this.#rendered?.token !== token) {
             const dayInfo = getDayInfo(false, view.observedAt);
             const html = buildTable(view.snapshot.rows, view.observedAt);
             const heading = `Статус отключений на ${dayInfo.day} ${dayInfo.modifiedDate}.${dayInfo.modifiedMonth}.${dayInfo.year}`;
+
             scrapperService.assertScheduleViewCurrent(view);
-            this.#rendered = {token, html, dateKey: view.dateKey, dayInfo, heading};
+            this.#rendered = {
+                token,
+                html,
+                dateKey: view.dateKey,
+                dayInfo,
+                heading,
+            };
         }
+
         scrapperService.assertScheduleViewCurrent(view);
+
         return this.#rendered;
     }
 
@@ -43,12 +58,22 @@ class HtmlService {
      */
     async invalidateHtmlContent() {
         const view = await this.getHtmlView();
-        const status = !this.#lastBroadcast || this.#lastBroadcast.html !== view.html ||
+        const status =
+            !this.#lastBroadcast ||
+            this.#lastBroadcast.html !== view.html ||
             this.#lastBroadcast.dateKey !== view.dateKey;
-        if (status) this.#lastBroadcast = {html: view.html, dateKey: view.dateKey};
-        return {status, html: view.html, dateKey: view.dateKey, heading: view.heading};
-    }
 
+        if (status) {
+            this.#lastBroadcast = { html: view.html, dateKey: view.dateKey };
+        }
+
+        return {
+            status,
+            html: view.html,
+            dateKey: view.dateKey,
+            heading: view.heading,
+        };
+    }
 }
 
 let html;
@@ -61,5 +86,6 @@ export function getHtmlService() {
     if (!html) {
         html = new HtmlService();
     }
+
     return html;
 }

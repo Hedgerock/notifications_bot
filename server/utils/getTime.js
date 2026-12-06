@@ -6,5 +6,5 @@ export function getTime() {
     const now = new Date();
     const cutoff = new Date(now.getTime() + 30 * 60 * 1000);
 
-    return { now, cutoff }
+    return { now, cutoff };
 }

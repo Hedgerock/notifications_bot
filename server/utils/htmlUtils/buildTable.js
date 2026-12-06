@@ -1,6 +1,6 @@
-import {isRowOfCurrentTime} from "../isRowOfCurrentTime.js";
-import {buildCell} from "./buildCell.js";
-import {getQueue} from "../../service/index.js";
+import { isRowOfCurrentTime } from "../isRowOfCurrentTime.js";
+import { buildCell } from "./buildCell.js";
+import { getQueue } from "../../service/index.js";
 
 export function buildTable(rows, date = new Date()) {
     const queueService = getQueue();
@@ -22,9 +22,9 @@ export function buildTable(rows, date = new Date()) {
         let cellInd = 0;
 
         const trClassName = "table-row-box";
-        const tdClassName = `table-row-box__time ${isCurrentTime ? "table-row-box__time_current" : ""}`
+        const tdClassName = `table-row-box__time ${isCurrentTime ? "table-row-box__time_current" : ""}`;
 
-        html += `<tr id="row-${isCurrentTime ? "selected": rowInd}" class="${trClassName}">`;
+        html += `<tr id="row-${isCurrentTime ? "selected" : rowInd}" class="${trClassName}">`;
         html += `<td class="${tdClassName}">${row.time}</td>`;
 
         for (const cell of row.values) {
@@ -37,5 +37,6 @@ export function buildTable(rows, date = new Date()) {
     }
 
     html += `</table>`;
+
     return html;
 }

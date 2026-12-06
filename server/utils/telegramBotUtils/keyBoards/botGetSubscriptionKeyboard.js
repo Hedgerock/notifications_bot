@@ -6,13 +6,16 @@ import {
     TEMPLATE_OF_CASE_SPECIFIC_TIME_UPDATE_OPTION,
     UTILITY_EMPTY_VALUE,
     UTILITY_WITH_BACK_BUTTON,
-    UTILITY_WITHOUT_BACK_BUTTON
+    UTILITY_WITHOUT_BACK_BUTTON,
 } from "../../../dictionary/index.js";
-import {userService} from "../../../service/index.js";
-import {getSubscriptionKeyboardContent, getTimePairs} from "./utils/botGetSubscriptionKeyboardUtils/index.js";
-import {format} from "../../format.js";
-import {emojis} from "../../../constants/index.js";
-import {groupService} from "../../../service/group/GroupService.js";
+import { userService } from "../../../service/index.js";
+import {
+    getSubscriptionKeyboardContent,
+    getTimePairs,
+} from "./utils/botGetSubscriptionKeyboardUtils/index.js";
+import { format } from "../../format.js";
+import { emojis } from "../../../constants/index.js";
+import { groupService } from "../../../service/group/GroupService.js";
 
 /**
  *
@@ -20,12 +23,15 @@ import {groupService} from "../../../service/group/GroupService.js";
  * @param {KeyboardOptions} options
  * @returns {Promise<{reply_markup: {inline_keyboard}}>}
  */
-export async function botGetSubscriptionKeyboard(currentId, options = {
-    fromSelection: false,
-    navigationKey: NAVIGATION_KEY_USER_OPERATIONS,
-    hasBackButton: false
-}) {
-    const {fromSelection, navigationKey, hasBackButton} = options
+export async function botGetSubscriptionKeyboard(
+    currentId,
+    options = {
+        fromSelection: false,
+        navigationKey: NAVIGATION_KEY_USER_OPERATIONS,
+        hasBackButton: false,
+    },
+) {
+    const { fromSelection, navigationKey, hasBackButton } = options;
 
     if (!fromSelection) {
         switch (navigationKey) {
@@ -61,18 +67,24 @@ export async function botGetSubscriptionKeyboard(currentId, options = {
         reply_markup: {
             inline_keyboard: [
                 [
-                    { text: backButtonText, callback_data: actualBackButtonCallbackData },
-                    { text: UTILITY_EMPTY_VALUE, callback_data: CASE_NOOP_STATUS_OPTION },
-                    { text: "Закрыть", callback_data: CASE_CLOSE_OPTION }
+                    {
+                        text: backButtonText,
+                        callback_data: actualBackButtonCallbackData,
+                    },
+                    {
+                        text: UTILITY_EMPTY_VALUE,
+                        callback_data: CASE_NOOP_STATUS_OPTION,
+                    },
+                    { text: "Закрыть", callback_data: CASE_CLOSE_OPTION },
                 ],
                 [
                     {
                         text: subscribedText,
-                        callback_data: subscribedCallBackData
+                        callback_data: subscribedCallBackData,
                     },
                     {
                         text: unsubscribedText,
-                        callback_data: unsubscribedCallBackData
+                        callback_data: unsubscribedCallBackData,
                     },
                 ],
                 [
@@ -83,37 +95,37 @@ export async function botGetSubscriptionKeyboard(currentId, options = {
                     {
                         text: unmutedText,
                         callback_data: unmutedCallBackData,
-                    }
+                    },
                 ],
-                ...timePairs.map(value => {
-                    return value.map(time => {
-
-                        const timeTextContent =
-                            `${time.isCurrent ? emojis.selected : emojis.unselected} ${time.value} минут`;
+                ...timePairs.map((value) => {
+                    return value.map((time) => {
+                        const timeTextContent = `${time.isCurrent ? emojis.selected : emojis.unselected} ${time.value} минут`;
                         const timeCallBackData =
                             timeId !== time.id
                                 ? format(
-                                    TEMPLATE_OF_CASE_SPECIFIC_TIME_UPDATE_OPTION,
-                                    navigationKey,
-                                    currentId,
-                                    time.id,
-                                    hasBackButton ? UTILITY_WITH_BACK_BUTTON : UTILITY_WITHOUT_BACK_BUTTON
-                                )
+                                      TEMPLATE_OF_CASE_SPECIFIC_TIME_UPDATE_OPTION,
+                                      navigationKey,
+                                      currentId,
+                                      time.id,
+                                      hasBackButton
+                                          ? UTILITY_WITH_BACK_BUTTON
+                                          : UTILITY_WITHOUT_BACK_BUTTON,
+                                  )
                                 : CASE_NOOP_STATUS_OPTION;
 
                         return {
                             text: timeTextContent,
-                            callback_data: timeCallBackData
-                        }
-                    })
+                            callback_data: timeCallBackData,
+                        };
+                    });
                 }),
                 [
                     {
                         text: "Подтвердить",
-                        callback_data: subscriptionDecisionCallbackData
-                    }
+                        callback_data: subscriptionDecisionCallbackData,
+                    },
                 ],
-            ]
-        }
-    }
+            ],
+        },
+    };
 }

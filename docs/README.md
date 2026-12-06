@@ -1,5 +1,6 @@
 # Внутренняя документация
 
+- [Стиль JavaScript и порядок импортов](code-style.md).
 - [Сбор графиков: контракт и проверки](scraping.md).
 - [Время и выбор интервалов](time-and-intervals.md).
 - [Группировка интервалов отключений](outage-grouping.md).
@@ -31,5 +32,7 @@
   - [ADR-0014: Результаты доставки графика по адресатам и частям](adr/0014-command-delivery-results.md).
   - [ADR-0015: Темы стенда и границы результатов сценария](adr/0015-stand-themes-and-result-labels.md).
   - [ADR-0016: Допуск ожидающего уведомления по текущим настройкам и времени](adr/0016-queued-notification-admission.md).
+  - [ADR-0017: Единый стиль JavaScript и проверка импортов](adr/0017-code-style-and-import-order.md).
+  - [ADR-0018: Читаемые блоки управления и отдельные файлы Redis Lua](adr/0018-readable-control-flow-and-lua-assets.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).

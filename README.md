@@ -166,6 +166,14 @@ pnpm run test:unit
 
 Internal development documentation, scraper contracts, and the stabilization roadmap are available in [docs/README.md](docs/README.md) (Russian).
 
+## Code Style
+
+From `server/`, `pnpm run style:fix` formats code and fixes import order,
+control-flow blocks, and statement spacing. `pnpm run check` checks Prettier
+formatting, ESLint rules, and unit tests.
+Tooling requires Node.js 20.19+, 22.13+, or 24+; the project remains JavaScript.
+See [code style and editor setup](docs/code-style.md) (Russian).
+
 ## Engineering Focus
 This project demonstrates practical work with:
 - asynchronous background processing;

@@ -1,5 +1,5 @@
 :root {
-    --selectedValueColor: #3B82F6;
+    --selectedValueColor: #3b82f6;
 }
 
 * {
@@ -10,7 +10,7 @@
 
 .table-head {
     background: white;
-    font-size: 1.5rem
+    font-size: 1.5rem;
 }
 
 .table-row-box {
@@ -19,7 +19,7 @@
 }
 
 .table-row-box__time {
-    background: white
+    background: white;
 }
 
 .table-row-box__cell {
@@ -30,8 +30,8 @@
 .table-row-box__time,
 .table-row-box__cell {
     border: 2px solid silver;
-    border-radius: .2rem;
-    padding: .2rem;
+    border-radius: 0.2rem;
+    padding: 0.2rem;
 }
 
 .table-row-box__time_current,
@@ -41,7 +41,13 @@
 }
 
 @keyframes pulse-glow {
-    0%   { box-shadow: 0 0 0 var(--selectedValueColor); }
-    50%  { box-shadow: 0 0 18px var(--selectedValueColor); }
-    100% { box-shadow: 0 0 0 var(--selectedValueColor); }
+    0% {
+        box-shadow: 0 0 0 var(--selectedValueColor);
+    }
+    50% {
+        box-shadow: 0 0 18px var(--selectedValueColor);
+    }
+    100% {
+        box-shadow: 0 0 0 var(--selectedValueColor);
+    }
 }

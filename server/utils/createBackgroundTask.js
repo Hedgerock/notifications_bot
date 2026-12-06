@@ -12,11 +12,17 @@ export function createBackgroundTask(name, handler) {
         if (!pending) {
             pending = Promise.resolve()
                 .then(() => handler(...args))
-                .catch(error => {
-                    console.error(`Фоновая задача ${name} завершилась с ошибкой`, error);
+                .catch((error) => {
+                    console.error(
+                        `Фоновая задача ${name} завершилась с ошибкой`,
+                        error,
+                    );
                 })
-                .finally(() => { pending = null; });
+                .finally(() => {
+                    pending = null;
+                });
         }
+
         return pending;
     };
 }

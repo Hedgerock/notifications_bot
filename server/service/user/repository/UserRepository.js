@@ -1,8 +1,7 @@
-import {Aliases} from "../../../db/constants/index.js";
-import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
+import { Aliases } from "../../../db/constants/index.js";
+import { AppCoreConstants } from "../../../constants/AppCoreConstantsClass.js";
 
 class UserRepository {
-
     /**
      *
      * @param {Object} data
@@ -17,11 +16,13 @@ class UserRepository {
      * @returns {Promise<UserInstance|null>}
      */
     async getUserById(userId) {
-        return /**@type{UserInstance | null} */AppCoreConstants.ORM_ENTITIES.User.findOne({
-            where: {
-                social_media_id: userId
+        return /**@type{UserInstance | null} */ AppCoreConstants.ORM_ENTITIES.User.findOne(
+            {
+                where: {
+                    social_media_id: userId,
+                },
             },
-        })
+        );
     }
 
     /**
@@ -31,41 +32,45 @@ class UserRepository {
      * @returns {Promise<UserInstance[]>}
      */
     async getUsers(offset, limit) {
-        return /**@type{UserInstance[]} */ AppCoreConstants.ORM_ENTITIES.User.findAll({
-            offset,
-            limit,
-            include: [
-                {
-                    model: AppCoreConstants.ORM_ENTITIES.Queue,
-                    as: Aliases.users_Queue_alias,
-                },
-                {
-                    model: AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification,
-                    as: Aliases.users_TimeBeforeNotification_alias,
-                },
-                {
-                    model: AppCoreConstants.ORM_ENTITIES.Group,
-                    as: Aliases.users_Group_alias,
-                    required: false,
-                    where: {
-                        is_subscriber: true
+        return /**@type{UserInstance[]} */ AppCoreConstants.ORM_ENTITIES.User.findAll(
+            {
+                offset,
+                limit,
+                include: [
+                    {
+                        model: AppCoreConstants.ORM_ENTITIES.Queue,
+                        as: Aliases.users_Queue_alias,
                     },
-                    include: [
-                        {
-                            model: AppCoreConstants.ORM_ENTITIES.Queue,
-                            as: Aliases.groups_Queue_alias
+                    {
+                        model: AppCoreConstants.ORM_ENTITIES
+                            .TimeBeforeNotification,
+                        as: Aliases.users_TimeBeforeNotification_alias,
+                    },
+                    {
+                        model: AppCoreConstants.ORM_ENTITIES.Group,
+                        as: Aliases.users_Group_alias,
+                        required: false,
+                        where: {
+                            is_subscriber: true,
                         },
-                        {
-                            model: AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification,
-                            as: Aliases.groups_TimeBeforeNotification_alias
-                        }
-                    ]
-                }
-            ],
-            where: {
-                is_subscriber: true
-            }
-        });
+                        include: [
+                            {
+                                model: AppCoreConstants.ORM_ENTITIES.Queue,
+                                as: Aliases.groups_Queue_alias,
+                            },
+                            {
+                                model: AppCoreConstants.ORM_ENTITIES
+                                    .TimeBeforeNotification,
+                                as: Aliases.groups_TimeBeforeNotification_alias,
+                            },
+                        ],
+                    },
+                ],
+                where: {
+                    is_subscriber: true,
+                },
+            },
+        );
     }
 
     /**
@@ -74,8 +79,11 @@ class UserRepository {
      * @param { Object } options
      * @returns {Promise<UserInstance>}
      */
-    async build(user, options = { isNewRecord: false })  {
-        return /** @type {UserInstance}*/ AppCoreConstants.ORM_ENTITIES.User.build(user, options);
+    async build(user, options = { isNewRecord: false }) {
+        return /** @type {UserInstance}*/ AppCoreConstants.ORM_ENTITIES.User.build(
+            user,
+            options,
+        );
     }
 
     /**
@@ -84,17 +92,39 @@ class UserRepository {
      * @param {{isNewRecord: boolean}} options
      * @returns {Promise<UserInstance[]>}
      */
-    async bulkBuildUser(users, options =  {isNewRecord: false}) {
-        return /** @type {UserInstance[]}*/ AppCoreConstants.ORM_ENTITIES.User.bulkBuild(users, {...options, include: [
-                { model: AppCoreConstants.ORM_ENTITIES.Group, as: Aliases.users_Group_alias, include: [
-                        { model: AppCoreConstants.ORM_ENTITIES.Queue, as: Aliases.groups_Queue_alias },
-                        { model: AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification, as: Aliases.groups_TimeBeforeNotification_alias }
-                    ]
-                },
-                { model: AppCoreConstants.ORM_ENTITIES.Queue, as: Aliases.users_Queue_alias },
-                { model: AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification, as: Aliases.users_TimeBeforeNotification_alias }
-            ]
-        })
+    async bulkBuildUser(users, options = { isNewRecord: false }) {
+        return /** @type {UserInstance[]}*/ AppCoreConstants.ORM_ENTITIES.User.bulkBuild(
+            users,
+            {
+                ...options,
+                include: [
+                    {
+                        model: AppCoreConstants.ORM_ENTITIES.Group,
+                        as: Aliases.users_Group_alias,
+                        include: [
+                            {
+                                model: AppCoreConstants.ORM_ENTITIES.Queue,
+                                as: Aliases.groups_Queue_alias,
+                            },
+                            {
+                                model: AppCoreConstants.ORM_ENTITIES
+                                    .TimeBeforeNotification,
+                                as: Aliases.groups_TimeBeforeNotification_alias,
+                            },
+                        ],
+                    },
+                    {
+                        model: AppCoreConstants.ORM_ENTITIES.Queue,
+                        as: Aliases.users_Queue_alias,
+                    },
+                    {
+                        model: AppCoreConstants.ORM_ENTITIES
+                            .TimeBeforeNotification,
+                        as: Aliases.users_TimeBeforeNotification_alias,
+                    },
+                ],
+            },
+        );
     }
 
     /**
@@ -104,24 +134,25 @@ class UserRepository {
      * @returns {Promise<UserInstance>}
      */
     async updateUser(userId, data) {
-
-        const [_, affectedRows] = await AppCoreConstants.ORM_ENTITIES.User.update(
-            {...data},
-            {
-                where: {
-                    social_media_id: userId
+        const [_, affectedRows] =
+            await AppCoreConstants.ORM_ENTITIES.User.update(
+                { ...data },
+                {
+                    where: {
+                        social_media_id: userId,
+                    },
+                    returning: true,
                 },
-                returning: true
-            }
-        )
+            );
 
         return /** @type {UserInstance}*/ affectedRows[0];
     }
 
     async hardDelete(userId) {
-        return AppCoreConstants.ORM_ENTITIES.User.destroy({ where: { social_media_id: userId } })
+        return AppCoreConstants.ORM_ENTITIES.User.destroy({
+            where: { social_media_id: userId },
+        });
     }
-
 }
 
 export const userRepository = new UserRepository();

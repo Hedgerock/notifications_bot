@@ -1,6 +1,7 @@
 import path from "path";
-import {BOT, NOTIFY_QUEUE, REDIS_CLIENT, SEQUELIZE} from "../config/index.js";
-import {fileURLToPath} from "url";
+import { fileURLToPath } from "url";
+
+import { BOT, NOTIFY_QUEUE, REDIS_CLIENT, SEQUELIZE } from "../config/index.js";
 import EntitiesClass from "./EntitiesClass.js";
 
 /**
@@ -20,11 +21,11 @@ class AppConstantsClass {
         if (process.env.NODE_ENV === "test") {
             this._redis = {
                 get: async () => null,
-                set: async () => {}
+                set: async () => {},
             };
 
             this._orm = {
-                close: async () => {}
+                close: async () => {},
             };
 
             return this;
@@ -35,6 +36,7 @@ class AppConstantsClass {
         this._notifications = NOTIFY_QUEUE();
         this._bot = BOT(true);
         this._ormEntities = new EntitiesClass(this._orm);
+
         return this;
     }
 
@@ -52,7 +54,7 @@ class AppConstantsClass {
      * @constructor
      */
     get ORM_ENTITIES() {
-        return this._ormEntities
+        return this._ormEntities;
     }
 
     get TELEGRAM_BOT() {
@@ -89,7 +91,6 @@ class AppConstantsClass {
      * @final
      */
     JWT_SECRET = process.env.JWT_SECRET;
-
 }
 
 const __filename = fileURLToPath(import.meta.url);

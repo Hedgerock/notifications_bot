@@ -10,9 +10,8 @@ let bot;
 export const BOT = (isNotATest) => {
     if (!bot) {
         bot = new TelegramBot(process.env.TELEGRAM_TOKEN, {
-                polling: isNotATest,
-            }
-        )
+            polling: isNotATest,
+        });
     }
 
     return bot;

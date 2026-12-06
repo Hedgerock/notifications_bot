@@ -1,9 +1,8 @@
-import {Sequelize} from "sequelize";
+import { Sequelize } from "sequelize";
 
 let sequelize;
 
 export const SEQUELIZE = () => {
-
     if (!sequelize) {
         sequelize = new Sequelize(
             process.env.PG_DATABASE,
@@ -11,13 +10,13 @@ export const SEQUELIZE = () => {
             process.env.PG_PASSWORD,
             {
                 host: process.env.PG_HOST,
-                dialect: "postgres"
-            }
-        )
+                dialect: "postgres",
+            },
+        );
     }
 
-    return sequelize
-}
+    return sequelize;
+};
 
 export const CLOSE_DB = async () => {
     if (sequelize) {

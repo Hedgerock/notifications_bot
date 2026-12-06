@@ -1,4 +1,4 @@
-import {getQueue} from "../../../service/index.js";
+import { getQueue } from "../../../service/index.js";
 import {
     CASE_BACK_PREVIOUS_POSITION_OPTION,
     CASE_CLOSE_OPTION,
@@ -16,7 +16,7 @@ import {
     CASE_SUBSCRIPTION_DECISION_OPTION,
     CASE_SUCCESS_STATUS_RESPONSE_OPTION,
     CASE_UNMUTE_OPTION,
-    CASE_UNSUBSCRIBED_OPTION
+    CASE_UNSUBSCRIBED_OPTION,
 } from "../../../dictionary/index.js";
 import {
     caseCloseOptionFunction,
@@ -29,12 +29,15 @@ import {
     caseSubscriptionDecisionFunction,
     caseSuccessSelection,
     caseTimeUpdateStatusFunction,
-    caseUpdateAllFunction
+    caseUpdateAllFunction,
 } from "./cases/index.js";
-import {caseBackPreviousPositionFunction} from "./cases/caseBackPreviousPositionFunction.js";
-import {caseSpecificSubscriptionOption} from "./cases/caseSpecificSubscriptionOption.js";
-import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
-import {classifyTelegramError, isRateLimited} from "../../telegramDelivery.js";
+import { caseBackPreviousPositionFunction } from "./cases/caseBackPreviousPositionFunction.js";
+import { caseSpecificSubscriptionOption } from "./cases/caseSpecificSubscriptionOption.js";
+import { AppCoreConstants } from "../../../constants/AppCoreConstantsClass.js";
+import {
+    classifyTelegramError,
+    isRateLimited,
+} from "../../telegramDelivery.js";
 
 /**
  *
@@ -51,6 +54,7 @@ export async function botCallBackQueryFunction(query) {
         case data.startsWith(CASE_SELECT_ALL_STATUS_OPTION):
         case data.startsWith(CASE_REMOVE_ALL_STATUS_OPTION):
             const currentBool = data.startsWith(CASE_SELECT_ALL_STATUS_OPTION);
+
             await caseUpdateAllFunction(query, data, rawQueues, currentBool);
             break;
         case data === CASE_NOOP_STATUS_OPTION:
@@ -93,17 +97,35 @@ export async function botCallBackQueryFunction(query) {
         case data.startsWith(CASE_SEND_GROUP_STATUS_OPTION):
             {
                 const delivery = await caseSendGroupStatusFunction(query, data);
-                if (delivery?.recipients.some(isRateLimited) || delivery?.notice && isRateLimited(delivery.notice)
-                    || [delivery?.menu?.close, delivery?.menu?.open].some(operation => operation?.failure?.category === "rate_limit")) return;
+
+                if (
+                    delivery?.recipients.some(isRateLimited) ||
+                    (delivery?.notice && isRateLimited(delivery.notice)) ||
+                    [delivery?.menu?.close, delivery?.menu?.open].some(
+                        (operation) =>
+                            operation?.failure?.category === "rate_limit",
+                    )
+                ) {
+                    return;
+                }
+
                 try {
-                    await AppCoreConstants.TELEGRAM_BOT.answerCallbackQuery(query.id);
+                    await AppCoreConstants.TELEGRAM_BOT.answerCallbackQuery(
+                        query.id,
+                    );
                 } catch (error) {
-                    console.warn("Не удалось подтвердить callback группового меню", JSON.stringify({failure: classifyTelegramError(error)}));
+                    console.warn(
+                        "Не удалось подтвердить callback группового меню",
+                        JSON.stringify({
+                            failure: classifyTelegramError(error),
+                        }),
+                    );
                 }
             }
+
             return;
         default:
-            throw new Error(`Case not found ${data}`)
+            throw new Error(`Case not found ${data}`);
     }
 
     await AppCoreConstants.TELEGRAM_BOT.answerCallbackQuery(query.id);

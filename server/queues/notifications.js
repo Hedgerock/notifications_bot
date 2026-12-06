@@ -1,5 +1,8 @@
-import {caseActiveQueuesFunction, caseAppStateFunction} from "./cases/index.js";
-import {AppCoreConstants} from "../constants/AppCoreConstantsClass.js";
+import {
+    caseActiveQueuesFunction,
+    caseAppStateFunction,
+} from "./cases/index.js";
+import { AppCoreConstants } from "../constants/AppCoreConstantsClass.js";
 
 export function startNotificationWorker() {
     AppCoreConstants.NOTIFICATIONS.process(
@@ -9,10 +12,12 @@ export function startNotificationWorker() {
          * @returns {Promise<void>}
          */
         async (job) => {
-            const {notificationsAbout} = job.data;
+            const { notificationsAbout } = job.data;
 
             //Антиспам
-            await new Promise(res => setTimeout(res, Math.random() * 1500 + 500));
+            await new Promise((res) =>
+                setTimeout(res, Math.random() * 1500 + 500),
+            );
 
             switch (notificationsAbout) {
                 case "activeQueues":
@@ -20,10 +25,17 @@ export function startNotificationWorker() {
                 case "appState":
                     return caseAppStateFunction(job);
                 default:
-                    throw new Error(`Уведомление для ${notificationsAbout} не найдено`)
+                    throw new Error(
+                        `Уведомление для ${notificationsAbout} не найдено`,
+                    );
             }
-        });
+        },
+    );
 
-    AppCoreConstants.NOTIFICATIONS.on("completed", (job, result) => console.log("Job completed:", job.id, result));
-    AppCoreConstants.NOTIFICATIONS.on("failed", (job, err) => console.error("Job failed:", job.id, err));
+    AppCoreConstants.NOTIFICATIONS.on("completed", (job, result) =>
+        console.log("Job completed:", job.id, result),
+    );
+    AppCoreConstants.NOTIFICATIONS.on("failed", (job, err) =>
+        console.error("Job failed:", job.id, err),
+    );
 }

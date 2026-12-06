@@ -1,9 +1,9 @@
-import {groupService} from "../../../service/group/GroupService.js";
-import {MAX_GROUPS_PER_USER} from "../../../db/constants/index.js";
-import {botGetGroupsKeyboard} from "../keyBoards/index.js";
-import {sessionService} from "../../../service/index.js";
-import {botValidateCurrentSession} from "../botValidateCurrentSession.js";
-import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
+import { groupService } from "../../../service/group/GroupService.js";
+import { MAX_GROUPS_PER_USER } from "../../../db/constants/index.js";
+import { botGetGroupsKeyboard } from "../keyBoards/index.js";
+import { sessionService } from "../../../service/index.js";
+import { botValidateCurrentSession } from "../botValidateCurrentSession.js";
+import { AppCoreConstants } from "../../../constants/AppCoreConstantsClass.js";
 
 /**
  *
@@ -12,7 +12,10 @@ import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
  * @param {boolean} options.isBackspaced
  * @returns {Promise<void>}
  */
-export async function botOnGroupOptionsFunction(msg, options = { isBackspaced: false }) {
+export async function botOnGroupOptionsFunction(
+    msg,
+    options = { isBackspaced: false },
+) {
     const userId = msg.from.id;
     const { isBackspaced } = options;
 
@@ -22,14 +25,17 @@ export async function botOnGroupOptionsFunction(msg, options = { isBackspaced: f
         let message;
 
         if (isBackspaced) {
-
-            const { messageId, chatId } = (await sessionService.getSession(userId)).identifiers;
+            const { messageId, chatId } = (
+                await sessionService.getSession(userId)
+            ).identifiers;
             const textMessage = `Группы которые были привязаны к вашей рассылке ${groups.length} из ${MAX_GROUPS_PER_USER}`;
 
-            message = await AppCoreConstants.TELEGRAM_BOT.editMessageText(textMessage, {
+            message = await AppCoreConstants.TELEGRAM_BOT.editMessageText(
+                textMessage,
+                {
                     chat_id: chatId,
                     message_id: messageId,
-                    reply_markup: botGetGroupsKeyboard(groups).reply_markup
+                    reply_markup: botGetGroupsKeyboard(groups).reply_markup,
                 },
             );
         } else {
@@ -38,7 +44,7 @@ export async function botOnGroupOptionsFunction(msg, options = { isBackspaced: f
             message = await AppCoreConstants.TELEGRAM_BOT.sendMessage(
                 userId,
                 `Группы которые были привязаны к вашей рассылке ${groups.length} из ${MAX_GROUPS_PER_USER}`,
-                botGetGroupsKeyboard(groups)
+                botGetGroupsKeyboard(groups),
             );
         }
 
@@ -46,8 +52,7 @@ export async function botOnGroupOptionsFunction(msg, options = { isBackspaced: f
     } else {
         await AppCoreConstants.TELEGRAM_BOT.sendMessage(
             userId,
-            `На данный момент у вас нет групп, максимальное к-ство групп ${MAX_GROUPS_PER_USER}`
-        )
+            `На данный момент у вас нет групп, максимальное к-ство групп ${MAX_GROUPS_PER_USER}`,
+        );
     }
-
 }

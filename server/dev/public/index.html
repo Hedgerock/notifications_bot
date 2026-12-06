@@ -1,73 +1,192 @@
 <!doctype html>
 <html lang="ru">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Стенд уведомлений</title>
-    <script src="/theme.js"></script>
-    <link rel="stylesheet" href="/style.css">
-    <script src="/app.js" defer></script>
-</head>
-<body>
-    <header class="topbar">
-        <a class="brand" href="/">Н<span>У</span></a>
-        <div><p class="eyebrow">УВЕДОМЛЕНИЯ · РАЗРАБОТКА</p><h1>Проверка сценариев</h1></div>
-        <div class="topbar-actions">
-            <label class="theme-picker" for="theme">Тема
-                <select id="theme"><option value="system">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
-            </label>
-            <span class="local-badge">● Только симуляция</span>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Стенд уведомлений</title>
+        <script src="/theme.js"></script>
+        <link rel="stylesheet" href="/style.css" />
+        <script src="/app.js" defer></script>
+    </head>
+    <body>
+        <header class="topbar">
+            <a class="brand" href="/">Н<span>У</span></a>
+            <div>
+                <p class="eyebrow">УВЕДОМЛЕНИЯ · РАЗРАБОТКА</p>
+                <h1>Проверка сценариев</h1>
+            </div>
+            <div class="topbar-actions">
+                <label class="theme-picker" for="theme"
+                    >Тема
+                    <select id="theme">
+                        <option value="system">Как в системе</option>
+                        <option value="light">Светлая</option>
+                        <option value="dark">Тёмная</option>
+                    </select>
+                </label>
+                <span class="local-badge">● Только симуляция</span>
+            </div>
+        </header>
+        <div
+            class="layout"
+            role="region"
+            aria-label="Сценарии и результаты проверки"
+            tabindex="0"
+        >
+            <aside aria-label="Каталог сценариев">
+                <details id="catalog" open>
+                    <summary>Сценарии <span id="caseCount"></span></summary>
+                    <div class="catalog-body">
+                        <div class="catalog-search">
+                            <label class="search-label" for="search"
+                                >Поиск сценария</label
+                            >
+                            <input
+                                id="search"
+                                type="search"
+                                placeholder="Отмена, тайм-аут, завтра…"
+                                autocomplete="off"
+                            />
+                        </div>
+                        <nav
+                            id="scenarioList"
+                            aria-label="Типовые сценарии"
+                            tabindex="0"
+                        ></nav>
+                    </div>
+                </details>
+            </aside>
+            <main>
+                <section class="intro">
+                    <p class="eyebrow" id="category">ВНЕШНИЙ ВИД</p>
+                    <h2 id="scenarioTitle">Три очереди со скриншота</h2>
+                    <p id="scenarioDescription">Загружаем каталог…</p>
+                    <div class="actions">
+                        <button id="runOne" class="primary" disabled>
+                            Запустить сценарий</button
+                        ><button id="runAll" disabled>Проверить все</button
+                        ><button id="export" class="quiet" disabled>
+                            Скачать JSON
+                        </button>
+                    </div>
+                    <div
+                        id="progressArea"
+                        class="progress-area"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <span id="runStatus">Подготовка стенда</span
+                        ><progress id="progress" value="0" max="1"></progress>
+                    </div>
+                </section>
+                <section class="workspace">
+                    <div class="preview-panel">
+                        <div class="panel-heading">
+                            <h3>Предпросмотр сообщения</h3>
+                            <span class="muted" id="actualWidth"></span>
+                        </div>
+                        <div class="preview-controls">
+                            <label
+                                >Экран
+                                <select id="width">
+                                    <option value="320">320 px</option>
+                                    <option value="375" selected>375 px</option>
+                                    <option value="430">430 px</option>
+                                </select></label
+                            >
+                            <label
+                                >Формат
+                                <select id="messageStyle">
+                                    <option value="compact">Компактный</option>
+                                    <option value="detailed">
+                                        Подробный для сравнения
+                                    </option>
+                                </select></label
+                            >
+                        </div>
+                        <div class="metrics">
+                            <div>
+                                <strong id="messageCount">—</strong
+                                ><span>сообщений</span>
+                            </div>
+                            <div>
+                                <strong id="maxLength">—</strong
+                                ><span>макс. символов / 4096</span>
+                            </div>
+                            <div>
+                                <strong id="comparison">—</strong
+                                ><span>изменение длины</span>
+                            </div>
+                        </div>
+                        <div
+                            class="preview-body"
+                            role="region"
+                            aria-label="Содержимое предпросмотра"
+                            tabindex="0"
+                        >
+                            <div class="device-wrap">
+                                <div id="device" class="device w375">
+                                    <div class="chat-heading">
+                                        <span class="avatar">Н</span>
+                                        <div>
+                                            <strong>График отключений</strong
+                                            ><span
+                                                >предпросмотр · без
+                                                отправки</span
+                                            >
+                                        </div>
+                                    </div>
+                                    <div id="messages" class="messages">
+                                        <p class="empty">
+                                            Результат появится после запуска.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="footnote">
+                                Приближённый вид: шрифты и эмодзи настоящего
+                                Telegram могут отличаться.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="details-panel">
+                        <h3>Результат выбранного сценария</h3>
+                        <div
+                            class="details-body"
+                            role="region"
+                            aria-label="Содержимое результатов проверки"
+                            tabindex="0"
+                        >
+                            <div id="checks" class="checks">
+                                <p class="muted">
+                                    Выберите и запустите сценарий.
+                                </p>
+                            </div>
+                            <details>
+                                <summary>Состояния и очередь</summary>
+                                <pre id="states">Нет данных</pre>
+                            </details>
+                            <details id="diagnosticPanel">
+                                <summary>Диагностика</summary>
+                                <pre id="diagnostic">Ошибок выполнения нет</pre>
+                            </details>
+                            <div class="simulation-note">
+                                <strong>Что проверяет стенд</strong>
+                                <p>
+                                    Функции проекта, формат сообщений и переходы
+                                    состояния. Telegram, Redis и Bull заменены
+                                    управляемыми адаптерами. Это не проверка
+                                    настоящей сети и хранения.
+                                </p>
+                            </div>
+                            <div id="runResults" class="run-results"></div>
+                        </div>
+                    </div>
+                </section>
+            </main>
         </div>
-    </header>
-    <div class="layout" role="region" aria-label="Сценарии и результаты проверки" tabindex="0">
-        <aside aria-label="Каталог сценариев">
-            <details id="catalog" open>
-                <summary>Сценарии <span id="caseCount"></span></summary>
-                <div class="catalog-body">
-                    <div class="catalog-search">
-                        <label class="search-label" for="search">Поиск сценария</label>
-                        <input id="search" type="search" placeholder="Отмена, тайм-аут, завтра…" autocomplete="off">
-                    </div>
-                    <nav id="scenarioList" aria-label="Типовые сценарии" tabindex="0"></nav>
-                </div>
-            </details>
-        </aside>
-        <main>
-            <section class="intro">
-                <p class="eyebrow" id="category">ВНЕШНИЙ ВИД</p>
-                <h2 id="scenarioTitle">Три очереди со скриншота</h2>
-                <p id="scenarioDescription">Загружаем каталог…</p>
-                <div class="actions"><button id="runOne" class="primary" disabled>Запустить сценарий</button><button id="runAll" disabled>Проверить все</button><button id="export" class="quiet" disabled>Скачать JSON</button></div>
-                <div id="progressArea" class="progress-area" role="status" aria-live="polite"><span id="runStatus">Подготовка стенда</span><progress id="progress" value="0" max="1"></progress></div>
-            </section>
-            <section class="workspace">
-                <div class="preview-panel">
-                    <div class="panel-heading"><h3>Предпросмотр сообщения</h3><span class="muted" id="actualWidth"></span></div>
-                    <div class="preview-controls">
-                        <label>Экран <select id="width"><option value="320">320 px</option><option value="375" selected>375 px</option><option value="430">430 px</option></select></label>
-                        <label>Формат <select id="messageStyle"><option value="compact">Компактный</option><option value="detailed">Подробный для сравнения</option></select></label>
-                    </div>
-                    <div class="metrics"><div><strong id="messageCount">—</strong><span>сообщений</span></div><div><strong id="maxLength">—</strong><span>макс. символов / 4096</span></div><div><strong id="comparison">—</strong><span>изменение длины</span></div></div>
-                    <div class="preview-body" role="region" aria-label="Содержимое предпросмотра" tabindex="0">
-                        <div class="device-wrap"><div id="device" class="device w375"><div class="chat-heading"><span class="avatar">Н</span><div><strong>График отключений</strong><span>предпросмотр · без отправки</span></div></div><div id="messages" class="messages"><p class="empty">Результат появится после запуска.</p></div></div></div>
-                        <p class="footnote">Приближённый вид: шрифты и эмодзи настоящего Telegram могут отличаться.</p>
-                    </div>
-                </div>
-                <div class="details-panel">
-                    <h3>Результат выбранного сценария</h3>
-                    <div class="details-body" role="region" aria-label="Содержимое результатов проверки" tabindex="0">
-                        <div id="checks" class="checks"><p class="muted">Выберите и запустите сценарий.</p></div>
-                        <details><summary>Состояния и очередь</summary><pre id="states">Нет данных</pre></details>
-                        <details id="diagnosticPanel"><summary>Диагностика</summary><pre id="diagnostic">Ошибок выполнения нет</pre></details>
-                        <div class="simulation-note"><strong>Что проверяет стенд</strong><p>Функции проекта, формат сообщений и переходы состояния. Telegram, Redis и Bull заменены управляемыми адаптерами. Это не проверка настоящей сети и хранения.</p></div>
-                        <div id="runResults" class="run-results"></div>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-    <footer class="bottom-bar">
-        <span>Локальный стенд · без реальных отправок</span>
-    </footer>
-</body>
+        <footer class="bottom-bar">
+            <span>Локальный стенд · без реальных отправок</span>
+        </footer>
+    </body>
 </html>

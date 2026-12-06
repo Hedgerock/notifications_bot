@@ -1,7 +1,6 @@
-import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
+import { AppCoreConstants } from "../../../constants/AppCoreConstantsClass.js";
 
 class GroupRepository {
-
     /**
      *
      * @param {GroupFields} data
@@ -17,11 +16,13 @@ class GroupRepository {
      * @returns {Promise<GroupInstance>}
      */
     async getGroup(groupId) {
-        return /** @type {GroupInstance} */ AppCoreConstants.ORM_ENTITIES.Group.findOne({
-            where: {
-                group_id: groupId
-            }
-        })
+        return /** @type {GroupInstance} */ AppCoreConstants.ORM_ENTITIES.Group.findOne(
+            {
+                where: {
+                    group_id: groupId,
+                },
+            },
+        );
     }
 
     /**
@@ -30,11 +31,13 @@ class GroupRepository {
      * @returns {Promise<GroupInstance[]>}
      */
     async getGroups(userId) {
-        return /** @type {GroupInstance[]} */ AppCoreConstants.ORM_ENTITIES.Group.findAll({
-            where: {
-                user_id: userId,
-            }
-        })
+        return /** @type {GroupInstance[]} */ AppCoreConstants.ORM_ENTITIES.Group.findAll(
+            {
+                where: {
+                    user_id: userId,
+                },
+            },
+        );
     }
 
     /**
@@ -44,15 +47,16 @@ class GroupRepository {
      * @returns {Promise<GroupInstance>}
      */
     async updateGroup(groupId, data) {
-        const [_, affectedRows] = await AppCoreConstants.ORM_ENTITIES.Group.update(
-            {...data},
-            {
-                where: {
-                    group_id: groupId
+        const [_, affectedRows] =
+            await AppCoreConstants.ORM_ENTITIES.Group.update(
+                { ...data },
+                {
+                    where: {
+                        group_id: groupId,
+                    },
+                    returning: true,
                 },
-                returning: true
-            }
-        )
+            );
 
         return /** @type {GroupInstance} */ affectedRows[0];
     }
@@ -63,8 +67,11 @@ class GroupRepository {
      * @param {Object} options
      * @returns {Promise<GroupInstance>}
      */
-    async build(group, options = { isNewRecord: false })  {
-        return /** @type {GroupInstance} */ AppCoreConstants.ORM_ENTITIES.Group.build(group, options);
+    async build(group, options = { isNewRecord: false }) {
+        return /** @type {GroupInstance} */ AppCoreConstants.ORM_ENTITIES.Group.build(
+            group,
+            options,
+        );
     }
 
     /**
@@ -73,8 +80,11 @@ class GroupRepository {
      * @param {Object} options
      * @returns {Promise<GroupInstance[]>}
      */
-    async bulkBuild(group, options = { isNewRecord: false })  {
-        return /** @type {GroupInstance[]} */ AppCoreConstants.ORM_ENTITIES.Group.bulkBuild(group, options);
+    async bulkBuild(group, options = { isNewRecord: false }) {
+        return /** @type {GroupInstance[]} */ AppCoreConstants.ORM_ENTITIES.Group.bulkBuild(
+            group,
+            options,
+        );
     }
 
     /**
@@ -85,8 +95,8 @@ class GroupRepository {
     async deleteGroup(groupId) {
         await AppCoreConstants.ORM_ENTITIES.Group.destroy({
             where: {
-                group_id: groupId
-            }
+                group_id: groupId,
+            },
         });
     }
 }

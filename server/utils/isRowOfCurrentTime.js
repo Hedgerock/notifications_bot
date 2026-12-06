@@ -1,4 +1,4 @@
-import {getScheduleClock, parseScheduleInterval} from "./scheduleTime.js";
+import { getScheduleClock, parseScheduleInterval } from "./scheduleTime.js";
 
 /**
  *
@@ -7,8 +7,12 @@ import {getScheduleClock, parseScheduleInterval} from "./scheduleTime.js";
  * @returns {boolean}
  */
 export function isRowOfCurrentTime(time, date = new Date()) {
-    if (!time) return false;
-    const {start, end} = parseScheduleInterval(time);
-    const {minuteOfDay} = getScheduleClock(date);
+    if (!time) {
+        return false;
+    }
+
+    const { start, end } = parseScheduleInterval(time);
+    const { minuteOfDay } = getScheduleClock(date);
+
     return minuteOfDay >= start && minuteOfDay < end;
 }

@@ -1,4 +1,4 @@
-import {CASE_NOOP_STATUS_OPTION} from "../../../../dictionary/index.js";
+import { CASE_NOOP_STATUS_OPTION } from "../../../../dictionary/index.js";
 
 /**
  *
@@ -7,5 +7,5 @@ import {CASE_NOOP_STATUS_OPTION} from "../../../../dictionary/index.js";
  * @returns {string}
  */
 export function getOptionalCallBackData(condition, option) {
-    return condition ? option : CASE_NOOP_STATUS_OPTION
+    return condition ? option : CASE_NOOP_STATUS_OPTION;
 }

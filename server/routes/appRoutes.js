@@ -1,6 +1,13 @@
-import {Router} from "express";
-import {eventsRootFunction, login, mainRootFunction, shutdown, turnUp} from "../controller/appController.js";
-import {authMiddleware} from "../middleware/index.js";
+import { Router } from "express";
+
+import {
+    eventsRootFunction,
+    login,
+    mainRootFunction,
+    shutdown,
+    turnUp,
+} from "../controller/appController.js";
+import { authMiddleware } from "../middleware/index.js";
 
 export const appRouter = Router();
 

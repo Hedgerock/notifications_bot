@@ -1,9 +1,9 @@
 import {
     NAVIGATION_KEY_GROUP_OPERATIONS,
-    NAVIGATION_KEY_USER_OPERATIONS
+    NAVIGATION_KEY_USER_OPERATIONS,
 } from "../../../../../dictionary/index.js";
-import {getQueue, userService} from "../../../../../service/index.js";
-import {groupService} from "../../../../../service/group/GroupService.js";
+import { getQueue, userService } from "../../../../../service/index.js";
+import { groupService } from "../../../../../service/group/GroupService.js";
 
 export /**
  *
@@ -18,21 +18,23 @@ async function setupQueueKeyboard(currentId, navigationKey, userSelection) {
      */
     let currentQueues;
     const queueService = getQueue();
+
     switch (navigationKey) {
         case NAVIGATION_KEY_USER_OPERATIONS:
             currentQueues = (await userService.getUserQueues(currentId)).queues;
-            break
+            break;
         case NAVIGATION_KEY_GROUP_OPERATIONS:
             currentQueues = await groupService.getGroupQueues(currentId);
-            break
+            break;
         default:
-            throw new Error(`Navigation key ${navigationKey} not found`)
+            throw new Error(`Navigation key ${navigationKey} not found`);
     }
 
-    currentQueues.forEach(q => {
+    currentQueues.forEach((q) => {
         const code = q.code;
+
         userSelection[code] = true;
-    })
+    });
 
     await queueService.setUserSelection(currentId, userSelection);
 }

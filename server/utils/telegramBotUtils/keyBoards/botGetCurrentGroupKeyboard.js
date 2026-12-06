@@ -1,4 +1,4 @@
-import {format} from "../../format.js";
+import { format } from "../../format.js";
 import {
     CASE_CLOSE_OPTION,
     CASE_NOOP_STATUS_OPTION,
@@ -10,7 +10,7 @@ import {
     TEMPLATE_OF_SPECIFIC_UPDATE,
     UTILITY_EMPTY_VALUE,
     UTILITY_TODAY_CONTENT,
-    UTILITY_TOMORROW_CONTENT
+    UTILITY_TOMORROW_CONTENT,
 } from "../../../dictionary/index.js";
 
 /**
@@ -20,7 +20,6 @@ import {
  * @returns {{reply_markup: {inline_keyboard}}}
  */
 export function botGetCurrentGroupKeyboard(groupId, groupTitle) {
-
     return {
         reply_markup: {
             inline_keyboard: [
@@ -29,10 +28,13 @@ export function botGetCurrentGroupKeyboard(groupId, groupTitle) {
                         text: "К группам",
                         callback_data: format(
                             TEMPLATE_OF_BACK_PREVIOUS_POSITION,
-                            NAVIGATION_KEY_GROUPS
-                        )
+                            NAVIGATION_KEY_GROUPS,
+                        ),
                     },
-                    { text: UTILITY_EMPTY_VALUE, callback_data: CASE_NOOP_STATUS_OPTION },
+                    {
+                        text: UTILITY_EMPTY_VALUE,
+                        callback_data: CASE_NOOP_STATUS_OPTION,
+                    },
                     { text: "Закрыть", callback_data: CASE_CLOSE_OPTION },
                 ],
                 [
@@ -42,8 +44,8 @@ export function botGetCurrentGroupKeyboard(groupId, groupTitle) {
                             TEMPLATE_OF_SPECIFIC_UPDATE,
                             NAVIGATION_KEY_GROUP_OPERATIONS,
                             groupTitle,
-                            groupId
-                        )
+                            groupId,
+                        ),
                     },
                     {
                         text: "Уведомления",
@@ -51,8 +53,8 @@ export function botGetCurrentGroupKeyboard(groupId, groupTitle) {
                             TEMPLATE_OF_CASE_SPECIFIC_SUBSCRIPTION_OPTION,
                             NAVIGATION_KEY_GROUP_OPERATIONS,
                             groupTitle,
-                            groupId
-                        )
+                            groupId,
+                        ),
                     },
                 ],
                 [
@@ -62,8 +64,8 @@ export function botGetCurrentGroupKeyboard(groupId, groupTitle) {
                             TEMPLATE_OF_CASE_SEND_GROUP_STATUS_OPTION,
                             groupTitle,
                             groupId,
-                            UTILITY_TODAY_CONTENT
-                        )
+                            UTILITY_TODAY_CONTENT,
+                        ),
                     },
                     {
                         text: "Статус на завтра",
@@ -71,11 +73,11 @@ export function botGetCurrentGroupKeyboard(groupId, groupTitle) {
                             TEMPLATE_OF_CASE_SEND_GROUP_STATUS_OPTION,
                             groupTitle,
                             groupId,
-                            UTILITY_TOMORROW_CONTENT
-                        )
+                            UTILITY_TOMORROW_CONTENT,
+                        ),
                     },
-                ]
-            ]
-        }
-    }
+                ],
+            ],
+        },
+    };
 }

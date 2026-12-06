@@ -5,7 +5,8 @@
  */
 export function prepareObjectToUse(rows) {
     const result = {};
-    rows.forEach(value => result[value] = [])
+
+    rows.forEach((value) => (result[value] = []));
 
     return result;
 }

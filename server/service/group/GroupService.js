@@ -1,15 +1,15 @@
-import {RedisParent} from "../parent/RedisParent.js";
-import {groupRepository} from "./repository/GroupRepository.js";
-import {format} from "../../utils/index.js";
-import {userService} from "../user/UserService.js";
-import {WithUserInvalidation} from "../middleware/index.js";
+import { RedisParent } from "../parent/RedisParent.js";
+import { groupRepository } from "./repository/GroupRepository.js";
+import { format } from "../../utils/index.js";
+import { userService } from "../user/UserService.js";
+import { WithUserInvalidation } from "../middleware/index.js";
 
 /**
  * @extends RedisParent
  * @mixes WithUserInvalidation
  */
 class GroupService extends WithUserInvalidation(RedisParent) {
-    #ttlSeconds = 180
+    #ttlSeconds = 180;
 
     /**
      *
@@ -21,8 +21,8 @@ class GroupService extends WithUserInvalidation(RedisParent) {
         await this._setRedisValue(
             format(this._group_service_group_key, id),
             value,
-            this.#ttlSeconds
-        )
+            this.#ttlSeconds,
+        );
     }
 
     /**
@@ -32,19 +32,29 @@ class GroupService extends WithUserInvalidation(RedisParent) {
     async createGroup(data) {
         const { group_id, user_id } = data;
         const group = await groupRepository.createGroup(data);
+
         await this.#initGroupQueues(group, user_id, group_id);
-        const groupKey = format(this._group_service_current_user_groups_key, group_id);
+        const groupKey = format(
+            this._group_service_current_user_groups_key,
+            group_id,
+        );
 
         await this._setRedisValue(groupKey, group.toJSON(), this.#ttlSeconds);
 
-        const userGroupsKey = format(this._group_service_current_user_groups_key, user_id);
+        const userGroupsKey = format(
+            this._group_service_current_user_groups_key,
+            user_id,
+        );
         const existingGroups = await this._getRedisValue(userGroupsKey);
         const parsed = existingGroups ? JSON.parse(existingGroups) : [];
         const updated = [...parsed, group.toJSON()];
 
         await this._setRedisValue(userGroupsKey, updated, this.#ttlSeconds);
-        await this._deleteRedisKey(format(this._user_service_current_user_key, user_id));
+        await this._deleteRedisKey(
+            format(this._user_service_current_user_key, user_id),
+        );
         await this._invalidateUsers();
+
         return group;
     }
 
@@ -56,7 +66,9 @@ class GroupService extends WithUserInvalidation(RedisParent) {
      * @returns {Promise<void>}
      */
     async #initGroupQueues(currentGroup, userId, groupId) {
-        const userQueues = await (await userService.getUserById(userId)).getQueues();
+        const userQueues = await (
+            await userService.getUserById(userId)
+        ).getQueues();
 
         await currentGroup.addGroupQueues(userQueues);
 
@@ -66,13 +78,15 @@ class GroupService extends WithUserInvalidation(RedisParent) {
             await this._deleteRedisKey(key);
         }
 
-        const groupsRedisKeyId = format(this._group_service_current_user_groups_key, groupId);
+        const groupsRedisKeyId = format(
+            this._group_service_current_user_groups_key,
+            groupId,
+        );
 
         if (await this._isRedisKeyExists(groupsRedisKeyId)) {
             await this._deleteRedisKey(groupsRedisKeyId);
             await this._invalidateUsers();
         }
-
     }
 
     /**
@@ -84,13 +98,16 @@ class GroupService extends WithUserInvalidation(RedisParent) {
      */
     async updateGroup(groupId, data, userId) {
         const key = format(this._group_service_group_key, groupId);
-        const userKey = format(this._group_service_current_user_groups_key, userId);
+        const userKey = format(
+            this._group_service_current_user_groups_key,
+            userId,
+        );
 
         await this._deleteRedisKey(key);
         await this._deleteRedisKey(userKey);
         await this._invalidateUsers();
 
-        const group = await groupRepository.updateGroup(groupId, data)
+        const group = await groupRepository.updateGroup(groupId, data);
 
         await this._setRedisValue(key, group.toJSON());
     }
@@ -114,9 +131,9 @@ class GroupService extends WithUserInvalidation(RedisParent) {
         if (currentGroups.length) {
             await this._setRedisValue(
                 key,
-                currentGroups.map(group => group.toJSON()),
-                this.#ttlSeconds
-            )
+                currentGroups.map((group) => group.toJSON()),
+                this.#ttlSeconds,
+            );
         }
 
         return currentGroups;
@@ -128,21 +145,24 @@ class GroupService extends WithUserInvalidation(RedisParent) {
      * @returns {Promise<GroupInstance>}
      */
     async getGroupById(groupId) {
-        const cachedGroup = await this._getRedisValue(format(this._group_service_group_key, groupId));
+        const cachedGroup = await this._getRedisValue(
+            format(this._group_service_group_key, groupId),
+        );
 
         if (cachedGroup) {
-            return groupRepository.build(JSON.parse(cachedGroup))
+            return groupRepository.build(JSON.parse(cachedGroup));
         }
 
         const group = await groupRepository.getGroup(groupId);
 
         if (!group) {
-            return null
+            return null;
         }
 
         await this.#saveToRedis(groupId, group.toJSON());
+
         return group;
-}
+    }
 
     /**
      *
@@ -150,18 +170,21 @@ class GroupService extends WithUserInvalidation(RedisParent) {
      * @returns {Promise<GroupInstance[]>}
      */
     async getGroupsByUserId(userId) {
-        const cachedGroups = await this._getRedisValue(format(this._group_service_current_user_groups_key, userId))
+        const cachedGroups = await this._getRedisValue(
+            format(this._group_service_current_user_groups_key, userId),
+        );
 
         if (cachedGroups) {
             return groupRepository.bulkBuild(JSON.parse(cachedGroups));
         }
 
         const groups = await groupRepository.getGroups(userId);
+
         await this._setRedisValue(
             format(this._group_service_current_user_groups_key, userId),
-            groups.map(g => g.toJSON()),
-            this.#ttlSeconds
-        )
+            groups.map((g) => g.toJSON()),
+            this.#ttlSeconds,
+        );
 
         return groups;
     }
@@ -174,13 +197,13 @@ class GroupService extends WithUserInvalidation(RedisParent) {
      */
     async updateGroupsQueues(groupId, queues) {
         const group = await this.getGroupById(groupId);
+
         await group.setGroupQueues(queues);
 
         const key = format(this._group_service_current_groups_key, groupId);
 
         await this._deleteRedisKey(key);
         await this._invalidateUsers();
-
     }
 
     /**
@@ -195,24 +218,29 @@ class GroupService extends WithUserInvalidation(RedisParent) {
 
         if (subscriber) {
             const curSubscriber = JSON.parse(subscriber);
-            return { ...curSubscriber,
+
+            return {
+                ...curSubscriber,
                 status: curSubscriber.status === "1",
-                mutedStatus: curSubscriber.mutedStatus === "1"
+                mutedStatus: curSubscriber.mutedStatus === "1",
             };
         }
 
         const currentSubscriber = await this.getGroupById(groupId);
-        const isSubscriber =
-            {
-                groupName: currentSubscriber.group_name,
-                status: currentSubscriber.is_subscriber ? "1" : "0",
-                timeId: currentSubscriber.time_until_notification_id,
-                mutedStatus: currentSubscriber.is_muted ? "1" : "0",
-            };
+        const isSubscriber = {
+            groupName: currentSubscriber.group_name,
+            status: currentSubscriber.is_subscriber ? "1" : "0",
+            timeId: currentSubscriber.time_until_notification_id,
+            mutedStatus: currentSubscriber.is_muted ? "1" : "0",
+        };
 
         await this._setRedisValue(key, isSubscriber, this.#ttlSeconds);
 
-        return {...isSubscriber, status: isSubscriber.status === "1", mutedStatus: isSubscriber.mutedStatus === "1"};
+        return {
+            ...isSubscriber,
+            status: isSubscriber.status === "1",
+            mutedStatus: isSubscriber.mutedStatus === "1",
+        };
     }
 
     /**
@@ -228,15 +256,18 @@ class GroupService extends WithUserInvalidation(RedisParent) {
 
         if (value) {
             const curSub = JSON.parse(value);
-            await this._setRedisValue(key,
-                {...curSub,
+
+            await this._setRedisValue(
+                key,
+                {
+                    ...curSub,
                     status: contentForUpdate.status ? "1" : "0",
                     timeId: contentForUpdate.timeId,
                     mutedStatus: contentForUpdate.mutedStatus ? "1" : "0",
                 },
-                this.#ttlSeconds);
+                this.#ttlSeconds,
+            );
         }
-
     }
 
     /**
@@ -246,6 +277,7 @@ class GroupService extends WithUserInvalidation(RedisParent) {
      */
     async removeSubscribedStatus(groupId) {
         const key = format(this._user_service_subscriber_key, groupId);
+
         if (await this._isRedisKeyExists(key)) {
             await this._deleteRedisKey(key);
         }
@@ -258,17 +290,22 @@ class GroupService extends WithUserInvalidation(RedisParent) {
      * @returns {Promise<void>}
      */
     async deleteGroup(groupId, userId) {
-        const groupsUserKey = format(this._group_service_current_user_groups_key, userId);
-        const groupsKey = format(this._group_service_current_groups_key, groupId);
+        const groupsUserKey = format(
+            this._group_service_current_user_groups_key,
+            userId,
+        );
+        const groupsKey = format(
+            this._group_service_current_groups_key,
+            groupId,
+        );
         const currentGroupKey = format(this._group_service_group_key, groupId);
-        const userKey = format(this._user_service_current_user_key, userId)
+        const userKey = format(this._user_service_current_user_key, userId);
 
         await this._deleteRedisKey(groupsUserKey);
         await this._deleteRedisKey(groupsKey);
         await this._deleteRedisKey(currentGroupKey);
         await this._deleteRedisKey(userKey);
         await this._invalidateUsers();
-
 
         await groupRepository.deleteGroup(groupId);
     }

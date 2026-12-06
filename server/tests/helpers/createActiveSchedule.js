@@ -1,4 +1,4 @@
-import {getScheduleDate} from "../../utils/scheduleTime.js";
+import { getScheduleDate } from "../../utils/scheduleTime.js";
 
 export function createActiveSchedule(rows, tomorrowRows = null, snapshot = {}) {
     return {
@@ -10,7 +10,7 @@ export function createActiveSchedule(rows, tomorrowRows = null, snapshot = {}) {
             fetchedAt: new Date().toISOString(),
             rows,
             tomorrowRows,
-            ...snapshot
-        }
+            ...snapshot,
+        },
     };
 }

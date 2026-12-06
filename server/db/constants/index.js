@@ -18,12 +18,12 @@ export const Aliases = Object.freeze({
 
     time_before_notification_User_alias: "users",
     time_before_notification_Group_alias: "groups",
-})
+});
 
 export const OccursActions = Object.freeze({
     cascade: "CASCADE",
     set_null: "SET NULL",
-})
+});
 
 export const ForeignSourceAndOtherKeys = Object.freeze({
     users_Queue_foreignKey: "user_id",
@@ -48,4 +48,4 @@ export const ForeignSourceAndOtherKeys = Object.freeze({
 
     time_before_notification_User_foreignKey: "time_until_notification_id",
     time_before_notification_Group_foreignKey: "time_until_notification_id",
-})
+});

@@ -5,10 +5,17 @@ export function encodeScheduleEvent(payload) {
 const unavailableClients = new WeakSet();
 
 export function writeScheduleEvent(res, payload) {
-    if (res.destroyed || res.writableEnded) return;
+    if (res.destroyed || res.writableEnded) {
+        return;
+    }
+
     res.write(encodeScheduleEvent(payload));
-    if (payload.available === false) unavailableClients.add(res);
-    else unavailableClients.delete(res);
+
+    if (payload.available === false) {
+        unavailableClients.add(res);
+    } else {
+        unavailableClients.delete(res);
+    }
 }
 
 export function isScheduleUnavailable(res) {

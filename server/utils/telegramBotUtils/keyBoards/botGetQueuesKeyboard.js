@@ -1,12 +1,16 @@
-import {getQueue} from "../../../service/index.js";
+import { getQueue } from "../../../service/index.js";
 import {
     CASE_CLOSE_OPTION,
     CASE_NOOP_STATUS_OPTION,
     NAVIGATION_KEY_USER_OPERATIONS,
-    UTILITY_EMPTY_VALUE
+    UTILITY_EMPTY_VALUE,
 } from "../../../dictionary/index.js";
-import {chunkArray} from "../../chunkArray.js";
-import {getQueueTextContent, setupCurrentOption, setupQueueKeyboard} from "./utils/botGetQueueKeyboardUtils/index.js";
+import { chunkArray } from "../../chunkArray.js";
+import {
+    getQueueTextContent,
+    setupCurrentOption,
+    setupQueueKeyboard,
+} from "./utils/botGetQueueKeyboardUtils/index.js";
 
 /**
  *
@@ -15,11 +19,15 @@ import {getQueueTextContent, setupCurrentOption, setupQueueKeyboard} from "./uti
  * @returns {Promise<{reply_markup: {inline_keyboard}}>}
  */
 export async function botGetQueuesKeyboard(
-    currentId, options = {
-        navigationKey: NAVIGATION_KEY_USER_OPERATIONS, hasBackButton: false, fromSelection: false}
+    currentId,
+    options = {
+        navigationKey: NAVIGATION_KEY_USER_OPERATIONS,
+        hasBackButton: false,
+        fromSelection: false,
+    },
 ) {
     const queueService = getQueue();
-    const { navigationKey, fromSelection} = options;
+    const { navigationKey, fromSelection } = options;
 
     if (!fromSelection) {
         await queueService.removeUserSelection(currentId);
@@ -40,7 +48,7 @@ export async function botGetQueuesKeyboard(
         removeAllCase,
         removeAllCallbackData,
         backButtonText,
-        actualBackButtonCallbackData
+        actualBackButtonCallbackData,
     } = getQueueTextContent(currentId, rawQueues, userSelection, options);
 
     const tupleQueues = chunkArray(rawQueues, 2);
@@ -51,32 +59,41 @@ export async function botGetQueuesKeyboard(
                 [
                     {
                         text: backButtonText,
-                        callback_data: actualBackButtonCallbackData
+                        callback_data: actualBackButtonCallbackData,
                     },
-                    { text: UTILITY_EMPTY_VALUE, callback_data: CASE_NOOP_STATUS_OPTION },
+                    {
+                        text: UTILITY_EMPTY_VALUE,
+                        callback_data: CASE_NOOP_STATUS_OPTION,
+                    },
                     { text: "Закрыть", callback_data: CASE_CLOSE_OPTION },
                 ],
                 [
                     {
                         text: selectedAllCase,
-                        callback_data: selectedAllCallbackData
+                        callback_data: selectedAllCallbackData,
                     },
                     {
                         text: removeAllCase,
-                        callback_data: removeAllCallbackData
+                        callback_data: removeAllCallbackData,
                     },
                 ],
-                ...tupleQueues.map(pair =>
-                    pair.map(option => setupCurrentOption(option, userSelection, currentId, options))
+                ...tupleQueues.map((pair) =>
+                    pair.map((option) =>
+                        setupCurrentOption(
+                            option,
+                            userSelection,
+                            currentId,
+                            options,
+                        ),
+                    ),
                 ),
                 [
                     {
                         text: readyStatusText,
-                        callback_data: readyCallBackData
-                    }
-                ]
-            ]
-        }
-    }
+                        callback_data: readyCallBackData,
+                    },
+                ],
+            ],
+        },
+    };
 }
-

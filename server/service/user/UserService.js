@@ -1,8 +1,8 @@
-import {RedisParent} from "../parent/RedisParent.js";
-import {format} from "../../utils/index.js";
-import {WithUserInvalidation} from "../middleware/index.js";
-import {userRepository} from "./repository/UserRepository.js";
-import {NotificationConstants} from "../../constants/index.js";
+import { RedisParent } from "../parent/RedisParent.js";
+import { format } from "../../utils/index.js";
+import { WithUserInvalidation } from "../middleware/index.js";
+import { userRepository } from "./repository/UserRepository.js";
+import { NotificationConstants } from "../../constants/index.js";
 
 /**
  * @extends RedisParent
@@ -25,23 +25,31 @@ class UserService extends WithUserInvalidation(RedisParent) {
         if (subscriber) {
             const content = JSON.parse(subscriber);
 
-            return {timeId: content.timeId, status: content.status === "1", mutedStatus: content.mutedStatus === "1"} ;
+            return {
+                timeId: content.timeId,
+                status: content.status === "1",
+                mutedStatus: content.mutedStatus === "1",
+            };
         }
 
         const currentSubscriber = await this.getUserById(userId);
         const isSubscriber = currentSubscriber.is_subscriber ? "1" : "0";
         const isMuted = currentSubscriber.is_muted ? "1" : "0";
 
-        await this._setRedisValue(key, {
-            status: isSubscriber,
-            timeId: currentSubscriber.time_until_notification_id,
-            isMuted: isMuted
-        }, this.#ttlSeconds);
+        await this._setRedisValue(
+            key,
+            {
+                status: isSubscriber,
+                timeId: currentSubscriber.time_until_notification_id,
+                isMuted: isMuted,
+            },
+            this.#ttlSeconds,
+        );
 
         return {
             status: currentSubscriber.is_subscriber,
             timeId: currentSubscriber.time_until_notification_id,
-            mutedStatus: currentSubscriber.is_muted
+            mutedStatus: currentSubscriber.is_muted,
         };
     }
 
@@ -58,18 +66,23 @@ class UserService extends WithUserInvalidation(RedisParent) {
 
         if (value) {
             const curSub = JSON.parse(value);
-            await this._setRedisValue(key,
-                {...curSub,
+
+            await this._setRedisValue(
+                key,
+                {
+                    ...curSub,
                     status: contentForUpdate.status ? "1" : "0",
                     timeId: contentForUpdate.timeId,
-                    mutedStatus: contentForUpdate.mutedStatus ? "1" : "0"
+                    mutedStatus: contentForUpdate.mutedStatus ? "1" : "0",
                 },
-                this.#ttlSeconds);
+                this.#ttlSeconds,
+            );
         }
     }
 
     async removeSubscribedStatus(userId) {
         const key = format(this._user_service_subscriber_key, userId);
+
         await this._deleteRedisKey(key);
     }
 
@@ -79,7 +92,7 @@ class UserService extends WithUserInvalidation(RedisParent) {
      * @returns {string}
      */
     #getRedisKeyForQueue(userId) {
-        return format(this._user_service_current_user_queues_key, userId)
+        return format(this._user_service_current_user_queues_key, userId);
     }
 
     /**
@@ -97,6 +110,7 @@ class UserService extends WithUserInvalidation(RedisParent) {
      */
     async #saveCurrentUserToRedis(id, user) {
         const key = this.#getRedisKeyForUser(id);
+
         await this._setRedisValue(key, user.toJSON());
     }
 
@@ -108,6 +122,7 @@ class UserService extends WithUserInvalidation(RedisParent) {
     async createUser(data) {
         const { social_media_id } = data;
         const user = await userRepository.createUser(data);
+
         await this.#saveCurrentUserToRedis(social_media_id, user);
 
         return user;
@@ -125,14 +140,15 @@ class UserService extends WithUserInvalidation(RedisParent) {
 
         if (user) {
             const plainUser = JSON.parse(user);
+
             return userRepository.build(plainUser);
         }
 
-        const currentUser =
-            await userRepository.getUserById(userId);
+        const currentUser = await userRepository.getUserById(userId);
 
         if (currentUser) {
             await this.#saveCurrentUserToRedis(userId, currentUser);
+
             return currentUser;
         }
 
@@ -147,7 +163,7 @@ class UserService extends WithUserInvalidation(RedisParent) {
      */
     async getUserQueues(userId, ttlSeconds = this.#ttlSeconds) {
         const key = this.#getRedisKeyForQueue(userId);
-        const value = await this._getRedisValue(key)
+        const value = await this._getRedisValue(key);
 
         if (value) {
             return JSON.parse(value);
@@ -157,7 +173,7 @@ class UserService extends WithUserInvalidation(RedisParent) {
         const queues = await user?.getQueues();
 
         if (queues?.length) {
-            await this._setRedisValue(key, { user, queues }, ttlSeconds)
+            await this._setRedisValue(key, { user, queues }, ttlSeconds);
         }
 
         return { user, queues };
@@ -170,9 +186,11 @@ class UserService extends WithUserInvalidation(RedisParent) {
      */
     async addUsersQueues(userId, queues) {
         const user = await this.getUserById(userId);
+
         await user.setQueues(queues);
 
         const key = this.#getRedisKeyForQueue(userId);
+
         await this._deleteRedisKey(key);
         await this._invalidateUsers();
     }
@@ -181,8 +199,15 @@ class UserService extends WithUserInvalidation(RedisParent) {
      *
      * @return {Promise<UserInstance[]>}
      */
-    async getAllSubscribedUsers(offset=0, limit=NotificationConstants.USER_BATCH_SIZE) {
-        const key = format(this._user_service_all_users_with_offset_and_limit_key, offset, limit);
+    async getAllSubscribedUsers(
+        offset = 0,
+        limit = NotificationConstants.USER_BATCH_SIZE,
+    ) {
+        const key = format(
+            this._user_service_all_users_with_offset_and_limit_key,
+            offset,
+            limit,
+        );
 
         const cachedUsers = await this._getRedisValue(key);
 
@@ -194,9 +219,9 @@ class UserService extends WithUserInvalidation(RedisParent) {
 
         await this._setRedisValue(
             key,
-            users.map(user => user.toJSON()),
-            this.#ttlAllUsers
-        )
+            users.map((user) => user.toJSON()),
+            this.#ttlAllUsers,
+        );
 
         return users;
     }
@@ -216,9 +241,9 @@ class UserService extends WithUserInvalidation(RedisParent) {
         await this._invalidateUsers();
 
         await this.#saveCurrentUserToRedis(userId, user);
+
         return user;
     }
-
 }
 
 export const userService = new UserService();

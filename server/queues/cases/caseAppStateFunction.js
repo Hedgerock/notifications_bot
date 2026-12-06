@@ -1,4 +1,4 @@
-import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
+import { AppCoreConstants } from "../../constants/AppCoreConstantsClass.js";
 
 /**
  *
@@ -6,9 +6,8 @@ import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
  * @returns {Promise<void>}
  */
 export async function caseAppStateFunction(job) {
-    const {user_id, message} = /** @type {AppStatusNotificationFields} */ job.data.currentFields
-    await AppCoreConstants.TELEGRAM_BOT.sendMessage(
-        user_id,
-        message,
-    );
+    const { user_id, message } =
+        /** @type {AppStatusNotificationFields} */ job.data.currentFields;
+
+    await AppCoreConstants.TELEGRAM_BOT.sendMessage(user_id, message);
 }

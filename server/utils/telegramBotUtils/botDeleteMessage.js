@@ -1,4 +1,4 @@
-import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
+import { AppCoreConstants } from "../../constants/AppCoreConstantsClass.js";
 
 async function botDeleteMessage(msg) {
     const chatId = msg?.chat?.id;
@@ -11,4 +11,4 @@ async function botDeleteMessage(msg) {
     }
 }
 
-export default botDeleteMessage
+export default botDeleteMessage;

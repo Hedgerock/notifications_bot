@@ -1,5 +1,5 @@
-import {timeService} from "../../../../../service/index.js";
-import {chunkArray} from "../../../../chunkArray.js";
+import { timeService } from "../../../../../service/index.js";
+import { chunkArray } from "../../../../chunkArray.js";
 
 /**
  * @param {number} timeId
@@ -14,12 +14,12 @@ export async function getTimePairs(timeId) {
      */
     const arr = [];
 
-    times.forEach(t => {
+    times.forEach((t) => {
         const isCurrent = t.id === timeId;
         const value = t.time_value_minutes;
 
-        arr.push({ id: t.id, value, isCurrent })
-    })
+        arr.push({ id: t.id, value, isCurrent });
+    });
 
     return chunkArray(arr, 2);
 }

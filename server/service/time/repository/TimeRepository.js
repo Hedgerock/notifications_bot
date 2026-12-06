@@ -1,7 +1,6 @@
-import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
+import { AppCoreConstants } from "../../../constants/AppCoreConstantsClass.js";
 
 class TimeRepository {
-
     /**
      * @returns {Promise<TimeBeforeNotifcationInstance[]>}
      */
@@ -15,8 +14,9 @@ class TimeRepository {
      * @returns {Promise<TimeBeforeNotifcationInstance>}
      */
     async getTimeById(timeId) {
-        return /** @type {TimeBeforeNotifcationInstance} */ AppCoreConstants
-            .ORM_ENTITIES.TimeBeforeNotification.findByPk(timeId)
+        return /** @type {TimeBeforeNotifcationInstance} */ AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification.findByPk(
+            timeId,
+        );
     }
 
     /**
@@ -25,8 +25,11 @@ class TimeRepository {
      * @param {{isNewRecord: boolean}} options
      * @returns {Promise<TimeBeforeNotifcationInstance[]>}
      */
-    async bulkBuild(times,  options = { isNewRecord: false }) {
-        return /** @type {TimeBeforeNotifcationInstance[]} */ AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification.bulkBuild(times, options);
+    async bulkBuild(times, options = { isNewRecord: false }) {
+        return /** @type {TimeBeforeNotifcationInstance[]} */ AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification.bulkBuild(
+            times,
+            options,
+        );
     }
 
     /**
@@ -35,10 +38,12 @@ class TimeRepository {
      * @param { Object } options
      * @returns {Promise<TimeBeforeNotifcationInstance>}
      */
-    async build(time, options = { isNewRecord: false })  {
-        return /** @type {TimeBeforeNotifcationInstance}*/ AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification.build(time, options);
+    async build(time, options = { isNewRecord: false }) {
+        return /** @type {TimeBeforeNotifcationInstance}*/ AppCoreConstants.ORM_ENTITIES.TimeBeforeNotification.build(
+            time,
+            options,
+        );
     }
-
 }
 
 export const timeRepository = new TimeRepository();

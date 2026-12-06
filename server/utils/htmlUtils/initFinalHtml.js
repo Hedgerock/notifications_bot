@@ -1,7 +1,7 @@
-import {getDayInfo} from "../getDayInfo.js";
+import { getDayInfo } from "../getDayInfo.js";
 
 export function initFinalHtml(tableHtml, dayInfo = getDayInfo()) {
-    const {day, modifiedDate, modifiedMonth, year} = dayInfo;
+    const { day, modifiedDate, modifiedMonth, year } = dayInfo;
 
     return `
         <html lang="ua">
@@ -16,5 +16,5 @@ export function initFinalHtml(tableHtml, dayInfo = getDayInfo()) {
             <script src="/main.js"></script>
           </body>
         </html>
-    `
+    `;
 }

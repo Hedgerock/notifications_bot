@@ -1,35 +1,46 @@
 {
-  "name": "notifications",
-  "version": "1.0.0",
-  "description": "",
-  "main": "app.js",
-  "type": "module",
-  "packageManager": "pnpm@10.33.0",
-  "scripts": {
-    "db:test:up": "docker-compose --env-file .test.env -f docker-compose.test.yaml up -d",
-    "db:test:down": "docker-compose --env-file .test.env -f docker-compose.test.yaml down -v",
-    "test": "cross-env NODE_ENV=test pnpm run db:test:up && (node --experimental-vm-modules node_modules/jest/bin/jest.js && pnpm run db:test:down || pnpm run db:test:down)",
-    "test:unit": "cross-env NODE_ENV=test node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand tests/src/unit",
-    "start": "node app.js",
-    "dev:stand": "cross-env NODE_ENV=development NOTIFICATIONS_DEV_STAND=1 node dev/server.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "bull": "^4.16.5",
-    "express": "^5.2.1",
-    "jsonwebtoken": "^9.0.3",
-    "node-telegram-bot-api": "^0.67.0",
-    "pg": "^8.20.0",
-    "pg-hstore": "^2.3.4",
-    "puppeteer": "^24.40.0",
-    "redis": "^5.11.0",
-    "sequelize": "^6.37.8"
-  },
-  "devDependencies": {
-    "@types/jest": "^30.0.0",
-    "cross-env": "^10.1.0",
-    "jest": "^30.3.0"
-  }
+    "name": "notifications",
+    "version": "1.0.0",
+    "description": "",
+    "main": "app.js",
+    "type": "module",
+    "packageManager": "pnpm@10.33.0",
+    "scripts": {
+        "db:test:up": "docker-compose --env-file .test.env -f docker-compose.test.yaml up -d",
+        "db:test:down": "docker-compose --env-file .test.env -f docker-compose.test.yaml down -v",
+        "test": "cross-env NODE_ENV=test pnpm run db:test:up && (node --experimental-vm-modules node_modules/jest/bin/jest.js && pnpm run db:test:down || pnpm run db:test:down)",
+        "test:unit": "cross-env NODE_ENV=test node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand tests/src/unit",
+        "start": "node app.js",
+        "dev:stand": "cross-env NODE_ENV=development NOTIFICATIONS_DEV_STAND=1 node dev/server.js",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "lint": "eslint . --max-warnings=0",
+        "lint:fix": "eslint . --fix --max-warnings=0",
+        "style:fix": "pnpm run lint:fix && pnpm run format",
+        "style:check": "pnpm run format:check && pnpm run lint",
+        "check": "pnpm run style:check && pnpm run test:unit"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "bull": "^4.16.5",
+        "express": "^5.2.1",
+        "jsonwebtoken": "^9.0.3",
+        "node-telegram-bot-api": "^0.67.0",
+        "pg": "^8.20.0",
+        "pg-hstore": "^2.3.4",
+        "puppeteer": "^24.40.0",
+        "redis": "^5.11.0",
+        "sequelize": "^6.37.8"
+    },
+    "devDependencies": {
+        "@stylistic/eslint-plugin": "6.0.1",
+        "@types/jest": "^30.0.0",
+        "cross-env": "^10.1.0",
+        "eslint": "10.16.0",
+        "eslint-plugin-perfectionist": "5.14.0",
+        "jest": "^30.3.0",
+        "prettier": "3.10.2"
+    }
 }

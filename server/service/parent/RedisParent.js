@@ -1,5 +1,4 @@
-import {AppCoreConstants} from "../../constants/AppCoreConstantsClass.js";
-
+import { AppCoreConstants } from "../../constants/AppCoreConstantsClass.js";
 
 export class RedisParent {
     #ttlSeconds = 180;
@@ -9,7 +8,7 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _user_service_current_user_queues_key = `user:%s:queues`
+    _user_service_current_user_queues_key = `user:%s:queues`;
 
     /**
      *
@@ -23,7 +22,8 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _user_service_all_users_with_offset_and_limit_key = "all_users_offset_%s_%s"
+    _user_service_all_users_with_offset_and_limit_key =
+        "all_users_offset_%s_%s";
     /**
      *
      * @type {string}
@@ -47,7 +47,7 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _queue_service_involved_queues_key = "involved_queues"
+    _queue_service_involved_queues_key = "involved_queues";
     _queue_service_tomorrow_involved_queues_key = "involved_tommorow_queues";
     /**
      *
@@ -60,7 +60,7 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _scrapper_service_rows_key = "rows:latest"
+    _scrapper_service_rows_key = "rows:latest";
     /**
      *
      * @type {string}
@@ -71,7 +71,8 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _scrapper_service_last_successful_snapshot_key = "schedule:last_successful:v1";
+    _scrapper_service_last_successful_snapshot_key =
+        "schedule:last_successful:v1";
     _scrapper_service_active_schedule_key = "schedule:active:v1";
     /**
      *
@@ -96,7 +97,7 @@ export class RedisParent {
      * @type {string}
      * @protected
      */
-    _group_service_current_user_groups_key = "user:%s:groups"
+    _group_service_current_user_groups_key = "user:%s:groups";
 
     /**
      *
@@ -133,7 +134,9 @@ export class RedisParent {
      * @protected
      */
     async _setRedisValue(key, value, ttlSeconds = this.#ttlSeconds) {
-        await AppCoreConstants.REDIS.set(key, JSON.stringify(value), {EX: ttlSeconds})
+        await AppCoreConstants.REDIS.set(key, JSON.stringify(value), {
+            EX: ttlSeconds,
+        });
     }
 
     /**
@@ -144,8 +147,12 @@ export class RedisParent {
      * @returns {Promise<void>}
      * @protected
      */
-    async _setRedisValueWithoutParse(key, value,  ttlSeconds = this.#ttlSeconds) {
-        await AppCoreConstants.REDIS.set(key, value, {EX: ttlSeconds})
+    async _setRedisValueWithoutParse(
+        key,
+        value,
+        ttlSeconds = this.#ttlSeconds,
+    ) {
+        await AppCoreConstants.REDIS.set(key, value, { EX: ttlSeconds });
     }
 
     /**
@@ -169,7 +176,7 @@ export class RedisParent {
      * @protected
      */
     async _setRedisValueWithoutTTl(key, value) {
-        await AppCoreConstants.REDIS.set(key, JSON.stringify(value))
+        await AppCoreConstants.REDIS.set(key, JSON.stringify(value));
     }
 
     /**

@@ -1,4 +1,4 @@
-import {emojis} from "../../../../constants/index.js";
+import { emojis } from "../../../../constants/index.js";
 
 /**
  *

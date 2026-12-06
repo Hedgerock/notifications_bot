@@ -1,14 +1,15 @@
-import {AppCoreConstants} from "../../../constants/AppCoreConstantsClass.js";
+import { AppCoreConstants } from "../../../constants/AppCoreConstantsClass.js";
 
 class QueueRepository {
-
     /**
      *
      * @param {Object} options
      * @returns {Promise<QueueInstance[]>}
      */
     async findAll(options = {}) {
-        return /** @type {QueueInstance[]}*/ AppCoreConstants.ORM_ENTITIES.Queue.findAll(options);
+        return /** @type {QueueInstance[]}*/ AppCoreConstants.ORM_ENTITIES.Queue.findAll(
+            options,
+        );
     }
 
     /**
@@ -18,15 +19,16 @@ class QueueRepository {
      * @returns {Promise<QueueInstance>}
      */
     async updateQueue(queueId, data) {
-        const [_, affectedRows] = await AppCoreConstants.ORM_ENTITIES.Queue.update(
-            {...data},
-            {
-                where: {
-                    id: queueId
+        const [_, affectedRows] =
+            await AppCoreConstants.ORM_ENTITIES.Queue.update(
+                { ...data },
+                {
+                    where: {
+                        id: queueId,
+                    },
+                    returning: true,
                 },
-                returning: true
-            }
-        )
+            );
 
         return /** @type {QueueInstance}*/ affectedRows[0];
     }
@@ -38,7 +40,10 @@ class QueueRepository {
      * @returns {Promise<QueueInstance[]>}
      */
     async buildQueue(queues, options) {
-        return /** @type {QueueInstance[]} */ AppCoreConstants.ORM_ENTITIES.Queue.bulkBuild(queues, { isNewRecord: false });
+        return /** @type {QueueInstance[]} */ AppCoreConstants.ORM_ENTITIES.Queue.bulkBuild(
+            queues,
+            { isNewRecord: false },
+        );
     }
 }
 

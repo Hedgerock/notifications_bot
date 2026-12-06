@@ -154,7 +154,6 @@
  * @property {string} [identifiers.chatId]
  */
 
-
 //Rows
 /**
  * @typedef {Object} ValueCell
@@ -232,7 +231,6 @@
  * @property {string} unmutedCallBackData
  */
 
-
 /**
  * @typedef {'info' | 'notification'} MessageType
  */
@@ -241,7 +239,6 @@
  * @template T
  * @typedef {new (...args: any[]) => T} Constructor
  */
-
 
 /**
  * @template T
