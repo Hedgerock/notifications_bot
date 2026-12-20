@@ -5,6 +5,7 @@ local function validStatus(value)
     return value == cjson.null
         or value == 'ENABLE'
         or value == 'PROBABLY'
+        or value == 'POSSIBLE_OUTAGE'
         or value == 'OFF'
         or value == 'SURE_OFF'
 end

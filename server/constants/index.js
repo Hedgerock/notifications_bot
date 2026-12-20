@@ -30,6 +30,7 @@ export const IntervalTimeConstants = Object.freeze({
 export const colors = Object.freeze({
     green: "#0cc951",
     yellow: "#bbbf00",
+    "possible-outage": "#fafeb9",
     "light-red": "#f96363",
     red: "#ff3c3c",
 });
@@ -37,6 +38,7 @@ export const colors = Object.freeze({
 export const emojis = Object.freeze({
     "green-circle": `🟢`,
     "orange-circle": `🟠`,
+    "yellow-circle": "🟡",
     "red-circle": "🔴",
     selected: "✅",
     unselected: "☐",
@@ -66,6 +68,11 @@ export const LightStatus = Object.freeze({
         selector: process.env.STATUS_PROBABLY,
         emoji: emojis["orange-circle"],
         color: colors.yellow,
+    },
+    POSSIBLE_OUTAGE: {
+        selector: process.env.STATUS_POSSIBLE_OUTAGE || "item-possible-outage",
+        emoji: emojis["yellow-circle"],
+        color: colors["possible-outage"],
     },
     OFF: {
         selector: process.env.STATUS_OFF,

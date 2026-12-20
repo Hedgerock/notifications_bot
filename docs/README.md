@@ -36,5 +36,6 @@
   - [ADR-0017: Единый стиль JavaScript и проверка импортов](adr/0017-code-style-and-import-order.md).
   - [ADR-0018: Читаемые блоки управления и отдельные файлы Redis Lua](adr/0018-readable-control-flow-and-lua-assets.md).
   - [ADR-0019: Ограниченные повторы подготовки и граница резервирования](adr/0019-bounded-notification-preparation-retries.md).
+  - [ADR-0020: Отдельный статус возможного отключения](adr/0020-possible-outage-status.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).

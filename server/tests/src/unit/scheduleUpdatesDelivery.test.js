@@ -15,6 +15,7 @@ const codes = ["2.1", "3.1", "3.2", "4.1"].map((code) => ({ code }));
 const statusEnv = {
     STATUS_ENABLE: "on",
     STATUS_PROBABLY: "maybe",
+    STATUS_POSSIBLE_OUTAGE: "item-possible-outage",
     STATUS_OFF: "off",
     STATUS_SURE_OFF: "extra",
 };
@@ -191,6 +192,89 @@ test("unchanged source refreshes never resend an already confirmed graph", async
 
     expect(send).toHaveBeenCalledTimes(1);
 });
+test("possible outage sends an advance reminder and unchanged refreshes do not resend", async () => {
+    await initial(["text-muted item-possible-outage"]);
+    expect(send.mock.calls[0][1]).toContain("10:00–10:30  🟡 риск");
+    expect(send.mock.calls[0][1]).toContain("🟡 Возможное отключение");
+    expect((await baseline()).queues["2.1"].graph).toContainEqual({
+        start: 600,
+        end: 630,
+        status: "POSSIBLE_OUTAGE",
+    });
+    advance();
+    await enqueue();
+    await flush();
+    expect(send).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    {
+        name: "to planned",
+        before: "item-possible-outage",
+        after: "off",
+        text: "🟡 риск → 🔴 план",
+    },
+    {
+        name: "from planned",
+        before: "off",
+        after: "item-possible-outage",
+        text: "🔴 план → 🟡 риск",
+    },
+    {
+        name: "to enabled",
+        before: "item-possible-outage",
+        after: "on",
+        text: "🟡 риск → 🟢 свет",
+    },
+    {
+        name: "from enabled",
+        before: "on",
+        after: "item-possible-outage",
+        text: "🟢 свет → 🟡 риск",
+    },
+    {
+        name: "to probably",
+        before: "item-possible-outage",
+        after: "maybe",
+        text: "🟡 риск → 🟠 возможно",
+    },
+    {
+        name: "from probably",
+        before: "maybe",
+        after: "item-possible-outage",
+        text: "🟠 возможно → 🟡 риск",
+    },
+    {
+        name: "to extra",
+        before: "item-possible-outage",
+        after: "extra",
+        text: "🟡 риск → ⛔ доп.",
+    },
+    {
+        name: "from extra",
+        before: "extra",
+        after: "item-possible-outage",
+        text: "⛔ доп. → 🟡 риск",
+    },
+])(
+    "possible outage transition $name sends only the changed segment",
+    async ({ before, after, text }) => {
+        await initial([before, "off"]);
+        advance();
+        replace(rows([after, "off"]));
+        await enqueue();
+        await flush();
+        expect(send).toHaveBeenCalledTimes(2);
+        expect(send.mock.calls[1][1]).toContain(`10:00–10:30: ${text}`);
+        expect(send.mock.calls[1][1]).not.toContain("Очередь 3.1");
+        expect(send.mock.calls[1][1]).not.toContain("00:00–10:00");
+        advance();
+        await enqueue();
+        await flush();
+        expect(send).toHaveBeenCalledTimes(2);
+    },
+);
+
 test("OFF to SURE_OFF sends only the changed span with before and after", async () => {
     await initial();
     advance();

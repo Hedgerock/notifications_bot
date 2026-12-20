@@ -41,6 +41,115 @@ export const scenarios = Object.freeze([
         testName: "time alignment preview preserves narrow and wide digits",
     },
     {
+        id: "possible-preview",
+        category: "Возможное отключение",
+        title: "Пять статусов в графике",
+        description:
+            "Жёлтый риск и оранжевая возможность питания имеют разные подписи и легенду.",
+        file: "tests/src/unit/standPreviews.test.js",
+        testName: "possible outage preview distinguishes all five statuses",
+    },
+    {
+        id: "possible-all-queues",
+        category: "Возможное отключение",
+        title: "Все очереди с новым статусом",
+        description:
+            "12 очередей по 48 интервалов, пять статусов и лимит каждой части Telegram.",
+        file: "tests/src/unit/standPreviews.test.js",
+        testName:
+            "possible outage previews respect the limit across all queues",
+    },
+    {
+        id: "possible-reminder",
+        category: "Возможное отключение",
+        title: "Предупреждение без повторов",
+        description:
+            "Возможное отключение получает напоминание; неизменный график повторно не отправляется.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage sends an advance reminder and unchanged refreshes do not resend",
+    },
+    {
+        id: "possible-to-planned",
+        category: "Возможное отключение",
+        title: "Риск → плановое",
+        description:
+            "Изменение только затронутого сегмента без повторной отправки всего графика.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition to planned sends only the changed segment",
+    },
+    {
+        id: "possible-from-planned",
+        category: "Возможное отключение",
+        title: "Плановое → риск",
+        description:
+            "Снижение определённости отключения сохраняется как изменение статуса.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition from planned sends only the changed segment",
+    },
+    {
+        id: "possible-to-enabled",
+        category: "Возможное отключение",
+        title: "Риск → есть свет",
+        description:
+            "Отмена возможного отключения отображается зелёным переходом.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition to enabled sends only the changed segment",
+    },
+    {
+        id: "possible-from-enabled",
+        category: "Возможное отключение",
+        title: "Есть свет → риск",
+        description:
+            "Новый риск в ранее зелёном сегменте попадает в сравнение.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition from enabled sends only the changed segment",
+    },
+    {
+        id: "possible-to-probably",
+        category: "Возможное отключение",
+        title: "Риск → питание возможно",
+        description:
+            "Жёлтый и оранжевый статусы не объединяются в одно состояние.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition to probably sends only the changed segment",
+    },
+    {
+        id: "possible-from-probably",
+        category: "Возможное отключение",
+        title: "Питание возможно → риск",
+        description:
+            "Обратный переход сохраняет обе подписи в сообщении об изменении.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition from probably sends only the changed segment",
+    },
+    {
+        id: "possible-to-extra",
+        category: "Возможное отключение",
+        title: "Риск → дополнительное",
+        description:
+            "Переход в дополнительное отключение сохраняет семантику SURE_OFF.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition to extra sends only the changed segment",
+    },
+    {
+        id: "possible-from-extra",
+        category: "Возможное отключение",
+        title: "Дополнительное → риск",
+        description:
+            "Обратный переход подтверждается один раз и не повторяется без изменений.",
+        file: "tests/src/unit/scheduleUpdatesDelivery.test.js",
+        testName:
+            "possible outage transition from extra sends only the changed segment",
+    },
+    {
         id: "all-queues",
         category: "Команды",
         title: "Все 12 очередей",

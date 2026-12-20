@@ -83,6 +83,7 @@ export function displayTime(minute) {
 export const statusNames = Object.freeze({
     ENABLE: "🟢 Есть свет",
     PROBABLY: "🟠 Электроснабжение возможно",
+    POSSIBLE_OUTAGE: "🟡 Возможное отключение",
     OFF: "🔴 Плановое отключение",
     SURE_OFF: "⛔ Дополнительное отключение",
 });
@@ -93,6 +94,7 @@ export const rangeText = (segment) =>
 export const shortStatusNames = Object.freeze({
     ENABLE: "🟢 свет",
     PROBABLY: "🟠 возможно",
+    POSSIBLE_OUTAGE: "🟡 риск",
     OFF: "🔴 план",
     SURE_OFF: "⛔ доп.",
 });

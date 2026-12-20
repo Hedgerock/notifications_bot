@@ -123,6 +123,7 @@ BUTTON_FOR_TOMORROW_SCHEDULE=.tomorrow-button
 
 STATUS_ENABLE=status-enabled
 STATUS_PROBABLY=status-probably
+STATUS_POSSIBLE_OUTAGE=item-possible-outage
 STATUS_OFF=status-off
 STATUS_SURE_OFF=status-sure-off
 
@@ -131,6 +132,7 @@ QUEUE_LIMIT_DURATION=1000
 ```
 
 The `STATUS_*` values are individual HTML class names without a leading dot. The scraper selector settings remain CSS selectors.
+`STATUS_POSSIBLE_OUTAGE` is optional and defaults to `item-possible-outage`; `text-muted` is a decorative class. Possible outages use a separate yellow status and receive advance reminders.
 
 Never commit real tokens, passwords, or secrets.
 

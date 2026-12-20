@@ -39,6 +39,65 @@ afterEach(async () => {
     });
 });
 
+test("possible outage preview distinguishes all five statuses", () => {
+    const { compact, detailed } = compare([
+        block("2.1", [
+            segment(600, 630, "ENABLE"),
+            segment(630, 660, "POSSIBLE_OUTAGE"),
+            segment(660, 690, "PROBABLY"),
+            segment(690, 720, "OFF"),
+            segment(720, 750, "SURE_OFF"),
+        ]),
+    ]);
+
+    expect(compact[0].text).toContain("10:30–11:00  🟡 риск");
+    expect(compact[0].text).toContain("\n🟡 Возможное отключение\n");
+    expect(compact[0].text).toContain("🟠 Электроснабжение возможно");
+    expect(detailed[0].text).toContain("10:30–11:00  🟡 Возможное отключение");
+    expect(compact[0].visibleLength).toBeLessThanOrEqual(4096);
+});
+
+test("possible outage previews respect the limit across all queues", () => {
+    const statuses = [
+        "ENABLE",
+        "POSSIBLE_OUTAGE",
+        "PROBABLY",
+        "OFF",
+        "SURE_OFF",
+    ];
+    const blocks = Array.from({ length: 12 }, (_, index) =>
+        block(
+            `${Math.floor(index / 2) + 1}.${(index % 2) + 1}`,
+            Array.from({ length: 48 }, (_, slot) =>
+                segment(
+                    slot * 30,
+                    (slot + 1) * 30,
+                    statuses[slot % statuses.length],
+                ),
+            ),
+        ),
+    );
+    const { compact, detailed } = compare(blocks);
+
+    for (const parts of [compact, detailed]) {
+        expect(
+            parts.every(
+                (part) =>
+                    part.visibleLength <= 4096 && part.queueCodes.length <= 3,
+            ),
+        ).toBe(true);
+        expect(new Set(parts.flatMap((part) => part.queueCodes)).size).toBe(12);
+        expect(
+            parts.flatMap(
+                (part) => part.text.match(/\d{2}:\d{2}–\d{2}:\d{2}/g) ?? [],
+            ),
+        ).toHaveLength(576);
+        expect(
+            parts.some((part) => part.text.includes("Возможное отключение")),
+        ).toBe(true);
+    }
+});
+
 test("mobile reference preserves all intervals", () => {
     const blocks = [
         block("4.1", [

@@ -1,4 +1,4 @@
-import { colors, LightStatus } from "../../constants/index.js";
+import { readLightStatus } from "../readLightStatus.js";
 
 /**
  *
@@ -9,13 +9,15 @@ import { colors, LightStatus } from "../../constants/index.js";
  */
 export function buildCell(cell, cellInd, isCurrentTime) {
     const tdCellClassName = `table-row-box__cell ${isCurrentTime ? "table-row-box__cell_current" : ""}`;
-    const [_, __, value] = cell.className.split(" ");
+    const status = readLightStatus(cell.className);
 
-    const statusKeys = Object.values(LightStatus).find((val) => {
-        return val.selector === value;
-    });
+    if (!status) {
+        throw new TypeError(
+            `Неизвестный или неоднозначный статус ячейки ${cell.content}`,
+        );
+    }
 
-    const color = statusKeys.color;
+    const color = status.color;
 
     // Keep the existing HTML template unchanged, including its whitespace.
     // prettier-ignore

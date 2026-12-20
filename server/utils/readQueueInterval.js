@@ -1,5 +1,6 @@
 import { LightStatus } from "../constants/index.js";
 import { parseScheduleInterval } from "./scheduleTime.js";
+import { readLightStatus } from "./readLightStatus.js";
 
 /**
  * Читает одну ячейку очереди в непустом интервале.
@@ -33,21 +34,14 @@ export function readQueueInterval(row, code) {
         );
     }
 
-    const classes = new Set(cells[0].className.trim().split(/\s+/));
-    const statuses = Object.values(LightStatus).filter(
-        (status) =>
-            typeof status.selector === "string" &&
-            status.selector.length > 0 &&
-            classes.has(status.selector),
-    );
+    const status = readLightStatus(cells[0].className);
 
-    if (new Set(statuses.map((status) => status.selector)).size !== 1) {
+    if (!status) {
         throw new TypeError(
             `Неизвестный или неоднозначный статус очереди ${code} в интервале ${row.time}`,
         );
     }
 
-    const status = statuses[0];
     const time = row.time
         .split("-")
         .map((part) => part.trim())
