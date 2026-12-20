@@ -3,6 +3,7 @@ import {
     notificationHash,
     notificationOperations,
 } from "../../utils/notificationUpdates.js";
+import { notificationJobOptions } from "../../utils/notificationRetry.js";
 
 export async function startTodoNotification(
     options,
@@ -111,13 +112,7 @@ export async function startTodoNotification(
                             })),
                         },
                     },
-                    {
-                        delay: 0,
-                        jobId,
-                        attempts: 1,
-                        removeOnComplete: true,
-                        removeOnFail: false,
-                    },
+                    notificationJobOptions(jobId),
                 );
             }
         }

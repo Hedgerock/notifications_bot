@@ -690,6 +690,127 @@ export const scenarios = Object.freeze([
             "a fully expired change is not sent and does not advance its confirmed graph",
     },
     {
+        id: "retry-source",
+        category: "Повторы подготовки",
+        title: "Источник восстановился",
+        description: "После тайм-аута источник читается заново; отправка одна.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry recovers a source timeout before any reservation",
+    },
+    {
+        id: "retry-database",
+        category: "Повторы подготовки",
+        title: "Настройки снова доступны",
+        description: "Временный сбой PostgreSQL до границы допускает повтор.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName: "preparation retry recovers a database connection failure",
+    },
+    {
+        id: "retry-redis-read",
+        category: "Повторы подготовки",
+        title: "Чтение Redis восстановилось",
+        description: "Повтор после сбоя чтения не создаёт лишнюю отправку.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName: "preparation retry recovers a redis connection failure",
+    },
+    {
+        id: "retry-exhausted",
+        category: "Повторы подготовки",
+        title: "Лимит трёх попыток",
+        description:
+            "Паузы 5 и 15 секунд; failed ID сохраняет исчерпанный бюджет.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry stops after three attempts and retains the failed ID",
+    },
+    {
+        id: "retry-mute",
+        category: "Повторы подготовки",
+        title: "Mute во время ожидания",
+        description:
+            "Новая попытка читает текущие настройки и пропускает отправку.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName: "preparation retry rechecks the current mute setting",
+    },
+    {
+        id: "retry-fresh-interval",
+        category: "Повторы подготовки",
+        title: "Интервал изменился во время ожидания",
+        description:
+            "Повтор отправляет свежий интервал, сохраняя один вызов Telegram.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry renders a fresh interval instead of the queued one",
+    },
+    {
+        id: "retry-expired",
+        category: "Повторы подготовки",
+        title: "Окно истекло во время повтора",
+        description:
+            "После ожидания просроченное напоминание не резервируется.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry skips a reminder whose window expired during backoff",
+    },
+    {
+        id: "retry-unknown-send",
+        category: "Повторы подготовки",
+        title: "Неизвестный результат Telegram",
+        description: "Тайм-аут отправки закрывает автоматические повторы.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName: "preparation retry never repeats an unknown Telegram attempt",
+    },
+    {
+        id: "retry-reservation-unknown",
+        category: "Повторы подготовки",
+        title: "Потерян ответ резервирования",
+        description: "Состояние sending сохраняется; повтор задания запрещён.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry stops when a reservation acknowledgement is lost",
+    },
+    {
+        id: "retry-checkpoint-unknown",
+        category: "Повторы подготовки",
+        title: "Потерян ответ записи границы",
+        description:
+            "При неоднозначной записи маркера новая попытка не запускается.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry stops when the checkpoint acknowledgement is lost",
+    },
+    {
+        id: "retry-reloaded",
+        category: "Повторы подготовки",
+        title: "Повторная загрузка задания",
+        description:
+            "Сохранённая граница запрещает новую отправку даже без записи доставки.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry preserves the closed boundary after job reload",
+    },
+    {
+        id: "retry-checkpoint-expired",
+        category: "Повторы подготовки",
+        title: "Время истекло при записи границы",
+        description:
+            "После записи маркера проверка времени не допускает просроченную операцию.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry rechecks time after persisting the checkpoint",
+    },
+    {
+        id: "retry-final-settings",
+        category: "Повторы подготовки",
+        title: "Ошибка после закрытия повторов",
+        description:
+            "Сбой последней проверки настроек завершает задание без отправки.",
+        file: "tests/src/unit/notificationPreparationRetry.test.js",
+        testName:
+            "preparation retry stops on the final settings read after checkpoint",
+    },
+    {
         id: "stand-overlap",
         category: "Стенд",
         title: "Одновременный запуск сценариев",

@@ -7,6 +7,7 @@
 - [Окна планирования уведомлений](notification-planning.md).
 - [Подтверждённый график и уведомления об изменениях](notification-identity.md).
 - [Допуск ожидающего уведомления](notification-admission.md).
+- [Ограниченные повторы подготовки уведомления](notification-retries.md).
 - [Сообщения Telegram: формат, части и лимит](telegram-messages.md).
 - [Результаты доставки графика](telegram-delivery.md).
 - [Локальный стенд уведомлений](dev-stand.md).
@@ -34,5 +35,6 @@
   - [ADR-0016: Допуск ожидающего уведомления по текущим настройкам и времени](adr/0016-queued-notification-admission.md).
   - [ADR-0017: Единый стиль JavaScript и проверка импортов](adr/0017-code-style-and-import-order.md).
   - [ADR-0018: Читаемые блоки управления и отдельные файлы Redis Lua](adr/0018-readable-control-flow-and-lua-assets.md).
+  - [ADR-0019: Ограниченные повторы подготовки и граница резервирования](adr/0019-bounded-notification-preparation-retries.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).

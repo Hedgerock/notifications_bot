@@ -7,7 +7,10 @@ import {
 } from "../../utils/notificationUpdates.js";
 import { buildTelegramMessages } from "../../utils/telegramMessages.js";
 
-export async function caseScheduleNotificationBatch(job) {
+export async function caseScheduleNotificationBatch(
+    job,
+    { beforeReservation = async () => {} } = {},
+) {
     const fields = job.data.currentFields,
         service = services.notificationService;
 
@@ -68,6 +71,7 @@ export async function caseScheduleNotificationBatch(job) {
             operation.kind === "initial" &&
             (await service.isLegacyEventSent(operation))
         ) {
+            await beforeReservation();
             await service.beginDelivery(operation, true);
             await service.commitScheduleBaseline(context, [], true);
             continue;
@@ -80,6 +84,7 @@ export async function caseScheduleNotificationBatch(job) {
         return { status: "suppressed" };
     }
 
+    await beforeReservation();
     const latest = await service.getCurrentRecipient(fields);
 
     if (

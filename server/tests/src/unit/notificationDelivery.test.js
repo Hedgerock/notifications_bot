@@ -138,7 +138,8 @@ test("overlapping plans provide one stable Bull ID and one logical job", async (
     expect(jobs.size).toBe(1);
     expect(new Set(add.mock.calls.map(([, opts]) => opts.jobId)).size).toBe(1);
     expect([...jobs.values()][0].opts).toMatchObject({
-        attempts: 1,
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5_000 },
         removeOnComplete: true,
         removeOnFail: false,
     });

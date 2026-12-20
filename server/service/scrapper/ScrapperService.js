@@ -9,6 +9,7 @@ import {
     getScheduleIndexes,
     parseScheduleInterval,
 } from "../../utils/scheduleTime.js";
+import { ScheduleViewChangedError } from "../../utils/ScheduleViewChangedError.js";
 
 /**
  * @implements Startable
@@ -134,7 +135,7 @@ class ScrapperService extends RedisParent {
 
     #assertFresh(active, date = new Date()) {
         if (!this.#isFresh(active, date)) {
-            throw new Error(
+            throw new ScheduleViewChangedError(
                 "График устарел во время обработки; требуется повторный запрос",
             );
         }
@@ -216,7 +217,7 @@ class ScrapperService extends RedisParent {
             indexes.activeIndex !== view.activeIndex ||
             indexes.remainingIndex !== view.remainingIndex
         ) {
-            throw new Error(
+            throw new ScheduleViewChangedError(
                 "Интервал графика изменился во время обработки; требуется повторный запрос",
             );
         }

@@ -9,11 +9,11 @@ import { AppCoreConstants } from "../../constants/AppCoreConstantsClass.js";
 import { isInNotificationWindow } from "../../utils/notificationTime.js";
 
 /** @param {import("bull").Job<NotificationFields>} job */
-export async function caseActiveQueuesFunction(job) {
+export async function caseActiveQueuesFunction(job, execution) {
     const fields = job.data.currentFields;
 
     if (fields?.operations) {
-        return caseScheduleNotificationBatch(job);
+        return caseScheduleNotificationBatch(job, execution);
     }
 
     if (

@@ -245,6 +245,7 @@
  * @typedef {Object} NotificationFields
  * @property {'appState' | 'activeQueues'} notificationsAbout
  * @property {T} currentFields
+ * @property {{schemaVersion: 1, phase: 'reservation_started'}} [notificationRetryGuard]
  */
 
 /**

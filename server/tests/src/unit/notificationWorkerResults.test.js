@@ -21,6 +21,8 @@ beforeEach(async () => {
     active.mockReset();
     app.mockReset();
     jest.spyOn(console, "log").mockImplementation(() => {});
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.spyOn(console, "warn").mockImplementation(() => {});
     const { startNotificationWorker } =
         await import("../../../queues/notifications.js");
 
@@ -61,5 +63,56 @@ test("completion diagnostics include the reason a queued reminder was skipped", 
         "Job completed:",
         "job-id",
         result,
+    );
+});
+
+test("failure diagnostics distinguish a pending retry from a closed boundary", () => {
+    const failed = queue.on.mock.calls.find(([name]) => name === "failed")[1];
+    const error = Object.assign(new Error("Connection failed"), {
+        code: "ECONNRESET",
+    });
+    const job = {
+        id: "job-id",
+        data: {
+            notificationsAbout: "activeQueues",
+            currentFields: { operations: [{ code: "2.1" }] },
+        },
+        opts: { attempts: 3 },
+        attemptsMade: 1,
+    };
+
+    failed(job, error);
+    expect(console.error).toHaveBeenLastCalledWith(
+        "Job attempt failed:",
+        "job-id",
+        { attemptsMade: 1, maxAttempts: 3, retryPlanned: true },
+        error,
+    );
+    job.data.notificationRetryGuard = {
+        schemaVersion: 1,
+        phase: "reservation_started",
+    };
+    failed(job, error);
+    expect(console.error).toHaveBeenLastCalledWith(
+        "Job attempt failed:",
+        "job-id",
+        { attemptsMade: 1, maxAttempts: 3, retryPlanned: false },
+        error,
+    );
+});
+
+test("stalled and queue error events have synchronous diagnostic handlers", () => {
+    const stalled = queue.on.mock.calls.find(([name]) => name === "stalled")[1];
+    const errorHandler = queue.on.mock.calls.find(
+        ([name]) => name === "error",
+    )[1];
+    const error = new Error("Queue connection unavailable");
+
+    expect(stalled({ id: "job-id" })).toBeUndefined();
+    expect(console.warn).toHaveBeenCalledWith("Job stalled:", "job-id");
+    expect(errorHandler(error)).toBeUndefined();
+    expect(console.error).toHaveBeenCalledWith(
+        "Notification queue error:",
+        error,
     );
 });
