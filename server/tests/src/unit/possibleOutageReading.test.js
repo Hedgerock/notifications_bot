@@ -60,7 +60,9 @@ test.each([
         emoji: "🟡",
         isOutage: true,
     });
-    expect(build(value.values[0], 0, false)).toContain("background: #fafeb9");
+    expect(build(value.values[0], 0, false)).toContain(
+        "--status-color: #fafeb9",
+    );
 });
 
 test("possible outage joins adjacent risks and remains distinct in the graph", async () => {
@@ -95,7 +97,7 @@ test.each([
 
         expect(read(value, "2.1").status).toBe(status);
         expect(build(value.values[0], 1, true)).toContain(
-            `background: ${color}`,
+            `--status-color: ${color}`,
         );
     },
 );

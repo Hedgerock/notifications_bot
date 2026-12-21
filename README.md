@@ -17,6 +17,7 @@ The project combines web scraping, scheduled processing, a Redis-backed job queu
 - Process delivery jobs asynchronously with Bull and Redis
 - Apply queue rate limiting to control outgoing message throughput
 - Stream schedule updates to the web interface through Server-Sent Events
+- View all queues in a responsive browser table, hide or restore columns, and follow live updates with a fixed header and footer
 - Protect administrative lifecycle endpoints with JWT authentication
 
 ## Architecture
@@ -167,6 +168,8 @@ pnpm run test:unit
 ```
 
 Internal development documentation, scraper contracts, and the stabilization roadmap are available in [docs/README.md](docs/README.md) (Russian).
+
+The browser schedule starts with all queues selected on the first visit and remembers queue choices in local storage, including an empty selection. SSE updates keep unchanged table nodes and preserve the current scroll position. Row hover helps follow a time slot while the current interval keeps its own highlight. Browser regression checks run with `pnpm run test:page`: they use `PUPPETEER_EXECUTABLE_PATH`, the cached Puppeteer browser, or installed Chrome, in that order. See the [browser schedule guide](docs/browser-schedule.md) (Russian).
 
 ## Code Style
 

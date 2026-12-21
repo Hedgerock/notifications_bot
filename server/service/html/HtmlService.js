@@ -12,7 +12,11 @@ class HtmlService {
     async init() {
         const view = await this.getHtmlView();
 
-        this.#lastBroadcast = { html: view.html, dateKey: view.dateKey };
+        this.#lastBroadcast = {
+            html: view.html,
+            dateKey: view.dateKey,
+            fetchedAt: view.fetchedAt,
+        };
     }
 
     async getHtmlView() {
@@ -27,7 +31,7 @@ class HtmlService {
         if (this.#rendered?.token !== token) {
             const dayInfo = getDayInfo(false, view.observedAt);
             const html = buildTable(view.snapshot.rows, view.observedAt);
-            const heading = `Статус отключений на ${dayInfo.day} ${dayInfo.modifiedDate}.${dayInfo.modifiedMonth}.${dayInfo.year}`;
+            const heading = `${dayInfo.day} ${dayInfo.modifiedDate}.${dayInfo.modifiedMonth}.${dayInfo.year}`;
 
             scrapperService.assertScheduleViewCurrent(view);
             this.#rendered = {
@@ -36,6 +40,7 @@ class HtmlService {
                 dateKey: view.dateKey,
                 dayInfo,
                 heading,
+                fetchedAt: view.snapshot.fetchedAt,
             };
         }
 
@@ -61,10 +66,15 @@ class HtmlService {
         const status =
             !this.#lastBroadcast ||
             this.#lastBroadcast.html !== view.html ||
-            this.#lastBroadcast.dateKey !== view.dateKey;
+            this.#lastBroadcast.dateKey !== view.dateKey ||
+            this.#lastBroadcast.fetchedAt !== view.fetchedAt;
 
         if (status) {
-            this.#lastBroadcast = { html: view.html, dateKey: view.dateKey };
+            this.#lastBroadcast = {
+                html: view.html,
+                dateKey: view.dateKey,
+                fetchedAt: view.fetchedAt,
+            };
         }
 
         return {
@@ -72,6 +82,7 @@ class HtmlService {
             html: view.html,
             dateKey: view.dateKey,
             heading: view.heading,
+            fetchedAt: view.fetchedAt,
         };
     }
 }

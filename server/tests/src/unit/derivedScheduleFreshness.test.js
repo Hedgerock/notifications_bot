@@ -111,7 +111,7 @@ test("the HTML highlight advances even when the source rows and stored isCurrent
     const second = await html.getHtmlContent();
 
     expect(second).not.toBe(first);
-    expect(second).toMatch(/row-selected[^]*?time_current[^]*?>10:30-11:00/);
+    expect(second).toMatch(/row-selected[^]*?time_current[^]*?>10:30–11:00/);
     expect(getRows).toHaveBeenCalledTimes(1);
 });
 
@@ -126,6 +126,23 @@ test("an HTTP read does not consume the next SSE change notification", async () 
     await expect(html.invalidateHtmlContent()).resolves.toMatchObject({
         status: false,
     });
+});
+
+test("a refreshed identical source table still publishes its newer fetch timestamp", async () => {
+    const fullDay = [
+        { time: "00:00-24:00", values: [{ content: "1.1", className: "off" }] },
+    ];
+
+    getRows.mockResolvedValue({ rows: fullDay, tomorrowRows: null });
+    await html.init();
+    const previous = await html.getHtmlView();
+
+    jest.setSystemTime(Date.now() + 300_001);
+    const update = await html.invalidateHtmlContent();
+
+    expect(update.html).toBe(previous.html);
+    expect(update.status).toBe(true);
+    expect(update.fetchedAt).not.toBe(previous.fetchedAt);
 });
 
 test("cached derived results never replace an expired source snapshot after a collection failure", async () => {

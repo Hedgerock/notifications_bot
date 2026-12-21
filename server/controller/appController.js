@@ -119,11 +119,11 @@ export async function mainRootFunction(req, res) {
         const htmlService = getHtmlService();
         const view = await htmlService.getHtmlView();
 
-        res.send(initFinalHtml(view.html, view.dayInfo));
+        res.send(initFinalHtml(view.html, view.dayInfo, view));
     } catch (e) {
         console.error(e);
         res.status(ResponseStatus.INTERNAL_ERROR).send(
-            "Ошибка при получении данных",
+            initFinalHtml("", null, { available: false }),
         );
     }
 }
@@ -161,6 +161,7 @@ export async function eventsRootFunction(req, res) {
                 html: view.html,
                 heading: view.heading,
                 dateKey: view.dateKey,
+                fetchedAt: view.fetchedAt,
             });
         }
     } catch (error) {

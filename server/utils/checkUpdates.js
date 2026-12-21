@@ -24,11 +24,11 @@ function broadcast(payload) {
 
 async function publishUpdate() {
     try {
-        const { html, status, heading, dateKey } =
+        const { html, status, heading, dateKey, fetchedAt } =
             await getHtmlService().invalidateHtmlContent();
 
         if (status || lastUpdateFailed || clients.some(isScheduleUnavailable)) {
-            broadcast({ available: true, html, heading, dateKey });
+            broadcast({ available: true, html, heading, dateKey, fetchedAt });
         }
 
         lastUpdateFailed = false;

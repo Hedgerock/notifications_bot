@@ -11,6 +11,7 @@
 - [Сообщения Telegram: формат, части и лимит](telegram-messages.md).
 - [Результаты доставки графика](telegram-delivery.md).
 - [Локальный стенд уведомлений](dev-stand.md).
+- [Страница графика в браузере](browser-schedule.md).
 - [Актуальность графика, очередей и веб-страницы](cache-freshness.md).
 - [Сборка контейнера и зависимости](container-build.md).
 - [Фоновые задачи и ошибки Telegram-обработчиков](background-execution.md).
@@ -37,5 +38,7 @@
   - [ADR-0018: Читаемые блоки управления и отдельные файлы Redis Lua](adr/0018-readable-control-flow-and-lua-assets.md).
   - [ADR-0019: Ограниченные повторы подготовки и граница резервирования](adr/0019-bounded-notification-preparation-retries.md).
   - [ADR-0020: Отдельный статус возможного отключения](adr/0020-possible-outage-status.md).
+  - [ADR-0021: Страница графика и выбор отображаемых очередей](adr/0021-browser-schedule-page.md).
+  - [ADR-0022: Обновление таблицы без пересоздания и сохранение выбора очередей](adr/0022-incremental-page-updates-and-persisted-queues.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).
