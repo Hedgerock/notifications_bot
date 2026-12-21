@@ -6,6 +6,15 @@ import {
     notificationOperations,
 } from "../../utils/notificationUpdates.js";
 import { buildTelegramMessages } from "../../utils/telegramMessages.js";
+import {
+    notificationPartReceipt,
+    sendNotificationParts,
+} from "../../utils/notificationTelegramRetry.js";
+import {
+    notificationRetryFits,
+    revalidateNotificationRetry,
+    sameRecipientSettings,
+} from "../../utils/notificationRetryPreflight.js";
 
 export async function caseScheduleNotificationBatch(
     job,
@@ -87,19 +96,7 @@ export async function caseScheduleNotificationBatch(
     await beforeReservation();
     const latest = await service.getCurrentRecipient(fields);
 
-    if (
-        !latest ||
-        latest.userId !== options.userId ||
-        latest.timeBeforeNotify !== options.timeBeforeNotify ||
-        latest.queues
-            .map((queue) => queue.code)
-            .sort()
-            .join(",") !==
-            options.queues
-                .map((queue) => queue.code)
-                .sort()
-                .join(",")
-    ) {
+    if (!sameRecipientSettings(options, latest)) {
         return { status: "obsolete", reason: "settings_changed" };
     }
 
@@ -166,28 +163,34 @@ export async function caseScheduleNotificationBatch(
 
     const title = `${accepted.some((op) => op.kind === "change") ? "Изменения графика" : "Напоминание об отключениях"} · ${schedule.scheduleDate}`;
     const parts = buildTelegramMessages(title, accepted.map(notificationBlock));
-    const results = [];
-    let firstError;
+    const { results, firstError } = await sendNotificationParts(
+        AppCoreConstants.TELEGRAM_BOT,
+        context.recipientId,
+        parts,
+        {
+            canWait: (delay) =>
+                notificationRetryFits(
+                    accepted,
+                    options,
+                    schedule.scheduleDate,
+                    delay,
+                ),
+            revalidate: () =>
+                revalidateNotificationRetry({
+                    service,
+                    scrapper,
+                    fields,
+                    options,
+                    context,
+                    accepted,
+                    parts,
+                    title,
+                }),
+        },
+    );
 
-    for (const part of parts) {
-        try {
-            const message = await AppCoreConstants.TELEGRAM_BOT.sendMessage(
-                context.recipientId,
-                part.text,
-                { parse_mode: "HTML" },
-            );
-
-            results.push({ part, ok: true, messageId: message?.message_id });
-        } catch (error) {
-            firstError ??= error;
-            results.push({
-                part,
-                ok: false,
-                rejected:
-                    error?.code === "ETELEGRAM" &&
-                    error?.response?.body?.ok === false,
-            });
-        }
+    if (results.some((result) => result.preserveState)) {
+        throw firstError;
     }
 
     const confirmed = accepted.filter((op) =>
@@ -215,6 +218,7 @@ export async function caseScheduleNotificationBatch(
         await service.finishDelivery(op, status, {
             sentParts: sent,
             totalParts: relevant.length,
+            parts: relevant.map(notificationPartReceipt),
         });
     }
 
@@ -223,8 +227,14 @@ export async function caseScheduleNotificationBatch(
     }
 
     return {
-        status: "sent",
+        status: results.every((result) => result.ok)
+            ? "sent"
+            : results.some((result) => result.ok)
+              ? "partial"
+              : "obsolete",
         parts: parts.length,
+        sentParts: results.filter((result) => result.ok).length,
+        deliveryParts: results.map(notificationPartReceipt),
         queues: confirmed.map((op) => op.code),
         ...(expiredCodes.length ? { expiredCodes } : {}),
     };

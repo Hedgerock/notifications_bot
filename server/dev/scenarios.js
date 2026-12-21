@@ -920,6 +920,133 @@ export const scenarios = Object.freeze([
             "preparation retry stops on the final settings read after checkpoint",
     },
     {
+        id: "telegram-429-recovered",
+        category: "Повторы Telegram",
+        title: "Telegram разрешил повтор",
+        description:
+            "Отклонённая часть отправляется после retry_after и подтверждает график.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram 429 retries the rejected part after retry_after and confirms its graph",
+    },
+    {
+        id: "telegram-429-budget",
+        category: "Повторы Telegram",
+        title: "Бюджет трёх отправок",
+        description:
+            "После третьего 429 повтор части и повторная загрузка задания закрыты.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram 429 has at most three external attempts and cannot reopen the Bull job",
+    },
+    {
+        id: "telegram-429-muted",
+        category: "Повторы Telegram",
+        title: "Mute во время паузы",
+        description: "Текущая настройка адресата отменяет повтор после 429.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram 429 cancels its repeat if the current recipient was muted",
+    },
+    {
+        id: "telegram-429-changed",
+        category: "Повторы Telegram",
+        title: "График изменился",
+        description:
+            "План изменился за время retry_after; старый текст не отправляется.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName: "Telegram 429 cancels its repeat if the source graph changed",
+    },
+    {
+        id: "telegram-429-expired",
+        category: "Повторы Telegram",
+        title: "Пауза выходит за окно",
+        description:
+            "Неактуальный после retry_after интервал не получает повтор.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram 429 does not wait for a retry beyond the notification window",
+    },
+    {
+        id: "telegram-429-source-failed",
+        category: "Повторы Telegram",
+        title: "Источник недоступен после паузы",
+        description:
+            "Ошибка свежего чтения сохраняет закрытую границу обработки.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram 429 keeps the closed boundary after a fresh source read fails",
+    },
+    {
+        id: "telegram-429-state-changed",
+        category: "Повторы Telegram",
+        title: "Обнаружен неизвестный исход",
+        description:
+            "Полученное состояние unknown не перезаписывается и не повторяется.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram 429 never overwrites an unknown state observed during the wait",
+    },
+    {
+        id: "telegram-429-invalid-delay",
+        category: "Повторы Telegram",
+        title: "Некорректный retry_after",
+        description:
+            "Нулевое ожидание не разрешает немедленную повторную отправку.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram 429 does not retry an invalid or unrepresentable retry_after: 0",
+    },
+    {
+        id: "telegram-503-terminal",
+        category: "Повторы Telegram",
+        title: "503 без автоматического повтора",
+        description:
+            "Подтверждённый 503 остаётся вне принятой политики повторов 429.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName: "Telegram explicit 503 is not an automatic send retry",
+    },
+    {
+        id: "telegram-timeout-terminal",
+        category: "Повторы Telegram",
+        title: "Тайм-аут отправки",
+        description:
+            "Неизвестный результат сохраняется; внешняя попытка не повторяется.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram timeout remains unknown and never receives an automatic external retry",
+    },
+    {
+        id: "telegram-429-multipart",
+        category: "Повторы Telegram",
+        title: "Доставленная часть сохранена",
+        description:
+            "Повтор второй части после 429 не отправляет первую ещё раз.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram multipart retry leaves the already sent prefix untouched",
+    },
+    {
+        id: "telegram-429-stopped-tail",
+        category: "Повторы Telegram",
+        title: "Остаток пакета остановлен",
+        description:
+            "После исчерпания 429 оставшиеся части отмечены skipped с нулём попыток.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram exhausted 429 stops later parts without claiming they were attempted",
+    },
+    {
+        id: "telegram-window-stopped-tail",
+        category: "Повторы Telegram",
+        title: "Окно закрылось после части",
+        description:
+            "Доставленная часть сохранена; просроченный остаток не отправляется.",
+        file: "tests/src/unit/notificationTelegramRetry.test.js",
+        testName:
+            "Telegram multipart delivery skips the tail when its window closes after a sent part",
+    },
+    {
         id: "stand-overlap",
         category: "Стенд",
         title: "Одновременный запуск сценариев",

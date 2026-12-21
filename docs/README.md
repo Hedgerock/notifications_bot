@@ -8,6 +8,7 @@
 - [Подтверждённый график и уведомления об изменениях](notification-identity.md).
 - [Допуск ожидающего уведомления](notification-admission.md).
 - [Ограниченные повторы подготовки уведомления](notification-retries.md).
+- [Повторы Telegram после подтверждённого 429](notification-telegram-retries.md).
 - [Сообщения Telegram: формат, части и лимит](telegram-messages.md).
 - [Результаты доставки графика](telegram-delivery.md).
 - [Локальный стенд уведомлений](dev-stand.md).
@@ -40,5 +41,6 @@
   - [ADR-0020: Отдельный статус возможного отключения](adr/0020-possible-outage-status.md).
   - [ADR-0021: Страница графика и выбор отображаемых очередей](adr/0021-browser-schedule-page.md).
   - [ADR-0022: Обновление таблицы без пересоздания и сохранение выбора очередей](adr/0022-incremental-page-updates-and-persisted-queues.md).
+  - [ADR-0023: Повторы подтверждённого 429 в автоуведомлениях](adr/0023-confirmed-telegram-rate-limit-retries.md).
 
 Публичная инструкция по запуску находится в [README проекта](../README.md).
